@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply antialiased;
+  }
+
+  body {
+    @apply bg-black text-white font-sans;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  h1 { @apply tracking-tight font-semibold; }
+  h2 { @apply tracking-tight font-semibold; }
+  h3 { @apply font-semibold; }
+  p  { @apply font-light; }
+}
+
+@layer utilities {
+  /* Force all Tailwind text-white usages to Gargoyle gray (#CBCBCB) */
+  .text-white { color: #CBCBCB !important; }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+}
