@@ -17,6 +17,8 @@ export default {
           'Segoe UI Emoji',
           'Segoe UI Symbol',
         ],
+        serif: ['Playfair Display', 'serif'],
+        display: ['Anton', 'sans-serif'],
       },
     },
   },

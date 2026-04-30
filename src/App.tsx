@@ -7,8 +7,8 @@ import About from './pages/About';
 import Contact from './pages/Contact';
 import Pricing from './pages/Pricing';
 import Account from './pages/Account';
+import DesignSystem from './pages/DesignSystem';
 import { useEffect } from 'react';
-import { gsap } from 'gsap';
 import PageLoader from './components/PageLoader';
 
 function RouteTransitions() {
@@ -16,20 +16,7 @@ function RouteTransitions() {
 
   useEffect(() => {
     // Scroll to top on route change
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-
-    // Fade in content safely under StrictMode
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        '.route-container',
-        { autoAlpha: 0, y: 16 },
-        { autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out', clearProps: 'all' }
-      );
-    });
-
-    return () => {
-      ctx.revert();
-    };
+    window.scrollTo({ top: 0 });
   }, [location.pathname]);
 
   return (
@@ -42,7 +29,18 @@ function RouteTransitions() {
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/account" element={<Account />} />
+        <Route path="/design-system" element={<DesignSystem />} />
       </Routes>
+    </div>
+  );
+}
+
+function Layout() {
+  return (
+    <div className="min-h-screen">
+      <PageLoader />
+      <Navigation />
+      <RouteTransitions />
     </div>
   );
 }
@@ -50,11 +48,7 @@ function RouteTransitions() {
 function App() {
   return (
     <Router>
-      <div className="min-h-screen bg-black">
-        <PageLoader />
-        <Navigation />
-        <RouteTransitions />
-      </div>
+      <Layout />
     </Router>
   );
 }

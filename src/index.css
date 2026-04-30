@@ -8,7 +8,7 @@
   }
 
   body {
-    @apply bg-black text-white font-sans;
+    @apply bg-[#F1EEE6] text-[#2A2D30] font-sans;
   }
 
   html {
@@ -22,9 +22,6 @@
 }
 
 @layer utilities {
-  /* Force all Tailwind text-white usages to Gargoyle gray (#CBCBCB) */
-  .text-white { color: #CBCBCB !important; }
-
   .text-balance {
     text-wrap: balance;
   }

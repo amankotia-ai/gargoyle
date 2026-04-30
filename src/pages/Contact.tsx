@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
-import { Mail, Phone, MapPin, Send } from 'lucide-react';
 
 export default function Contact() {
   const [formData, setFormData] = useState({
@@ -52,174 +52,170 @@ export default function Contact() {
   };
 
   return (
-    <div className="min-h-screen pt-32 pb-20 px-6 bg-black">
-      <div className="max-w-6xl mx-auto">
-        <div className="page-title text-center mb-24">
-          <h1 className="text-6xl md:text-7xl font-semibold text-white mb-6">
-            Get in Touch
+    <div className="min-h-screen">
+      {/* Hero Section (Light) */}
+      <section className="bg-[#F1EEE6] py-32 md:py-48 px-6">
+        <div className="max-w-7xl mx-auto text-center page-title">
+          <p className="text-[10px] font-semibold tracking-[0.3em] uppercase text-[#2A2D30]/55 mb-6">
+            Contact
+          </p>
+          <h1 className="font-display text-6xl md:text-8xl lg:text-9xl font-normal uppercase tracking-normal leading-[0.95] text-[#2A2D30] mb-8">
+            Get in<br />Touch
           </h1>
-          <p className="text-xl text-neutral-400 font-light max-w-3xl mx-auto leading-relaxed">
+          <p className="text-[17px] font-light tracking-wide leading-relaxed text-[#2A2D30]/80 max-w-lg mx-auto">
             Ready to transform your home? Let's discuss your automation needs.
           </p>
         </div>
+      </section>
 
-        <div className="grid lg:grid-cols-2 gap-12">
-          <div className="contact-info space-y-8">
-            <div>
-              <h2 className="text-3xl font-semibold text-white mb-6">
-                Let's Build Your Smart Home
-              </h2>
-              <p className="text-lg text-neutral-400 font-light leading-relaxed">
-                Whether you're starting fresh or upgrading an existing setup, our team is ready to help you create the perfect HomeKit ecosystem.
-              </p>
+      {/* Contact Form + Info (Dark) */}
+      <section className="bg-[#000000] py-32 md:py-48 px-6">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid lg:grid-cols-2 gap-16 lg:gap-24">
+            {/* LEFT: Contact Info */}
+            <div className="contact-info">
+              <div>
+                <DarkContactInfoItem label="Email" value="hello@gargoyle.in" />
+                <DarkContactInfoItem label="Phone" value="+91 98765 43210" />
+                <DarkContactInfoItem label="Location" value="India" />
+              </div>
+
+              <div className="mt-16">
+                <p className="text-[10px] font-semibold tracking-[0.3em] uppercase text-[#F1EEE6]/65 mb-8">
+                  WHAT TO EXPECT
+                </p>
+                <div>
+                  {[
+                    'Response within 24 hours',
+                    'Free consultation call',
+                    'Custom solution proposal',
+                    'Transparent pricing',
+                  ].map((item, index) => (
+                    <DarkListBullet key={index} text={item} />
+                  ))}
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-6">
-              <ContactInfoItem
-                icon={<Mail className="w-6 h-6" />}
-                label="Email"
-                value="hello@gargoyle.in"
-                href="mailto:hello@gargoyle.in"
-              />
-              <ContactInfoItem
-                icon={<Phone className="w-6 h-6" />}
-                label="Phone"
-                value="+91 98765 43210"
-                href="tel:+919876543210"
-              />
-              <ContactInfoItem
-                icon={<MapPin className="w-6 h-6" />}
-                label="Location"
-                value="India"
-              />
+            {/* RIGHT: Contact Form */}
+            <div className="contact-form">
+              <form onSubmit={handleSubmit} className="space-y-2">
+                <div className="group">
+                  <label className="block text-[10px] font-medium tracking-[0.25em] uppercase text-[#F1EEE6]/65 mb-2">
+                    Name
+                  </label>
+                  <input
+                    type="text"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleChange}
+                    required
+                    placeholder="Your name"
+                    className="w-full px-0 py-4 bg-transparent border-0 border-b border-[#F1EEE6]/[0.08] text-[#F1EEE6]/90 font-light text-[16px] placeholder-[#F1EEE6]/15 focus:outline-none focus:border-[#F1EEE6]/25 transition-all duration-500"
+                  />
+                </div>
+
+                <div className="group">
+                  <label className="block text-[10px] font-medium tracking-[0.25em] uppercase text-[#F1EEE6]/65 mb-2">
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    required
+                    placeholder="your.email@example.com"
+                    className="w-full px-0 py-4 bg-transparent border-0 border-b border-[#F1EEE6]/[0.08] text-[#F1EEE6]/90 font-light text-[16px] placeholder-[#F1EEE6]/15 focus:outline-none focus:border-[#F1EEE6]/25 transition-all duration-500"
+                  />
+                </div>
+
+                <div className="group">
+                  <label className="block text-[10px] font-medium tracking-[0.25em] uppercase text-[#F1EEE6]/65 mb-2">
+                    Phone
+                  </label>
+                  <input
+                    type="tel"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    placeholder="+91 98765 43210"
+                    className="w-full px-0 py-4 bg-transparent border-0 border-b border-[#F1EEE6]/[0.08] text-[#F1EEE6]/90 font-light text-[16px] placeholder-[#F1EEE6]/15 focus:outline-none focus:border-[#F1EEE6]/25 transition-all duration-500"
+                  />
+                </div>
+
+                <div className="group">
+                  <label className="block text-[10px] font-medium tracking-[0.25em] uppercase text-[#F1EEE6]/65 mb-2">
+                    Message
+                  </label>
+                  <textarea
+                    name="message"
+                    value={formData.message}
+                    onChange={handleChange}
+                    required
+                    rows={5}
+                    placeholder="Tell us about your project..."
+                    className="w-full px-0 py-4 bg-transparent border-0 border-b border-[#F1EEE6]/[0.08] text-[#F1EEE6]/90 font-light text-[16px] placeholder-[#F1EEE6]/15 focus:outline-none focus:border-[#F1EEE6]/25 transition-all duration-500 resize-none"
+                  />
+                </div>
+
+                <div className="pt-10">
+                  <button
+                    type="submit"
+                    className="bg-[#F1EEE6] text-[#2A2D30] hover:bg-white px-7 py-3.5 text-[11px] font-medium tracking-[0.15em] uppercase rounded-full transition-all duration-300"
+                  >
+                    Send Message
+                  </button>
+                </div>
+              </form>
             </div>
-
-            <div className="pt-8">
-              <h3 className="text-xl font-semibold text-white mb-4">What to Expect</h3>
-              <ul className="space-y-3">
-                {[
-                  'Response within 24 hours',
-                  'Free consultation call',
-                  'Custom solution proposal',
-                  'Transparent pricing',
-                ].map((item, index) => (
-                  <li key={index} className="flex items-center gap-3 text-neutral-300">
-                    <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
-                    <span className="font-light">{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          <div className="contact-form">
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                <label htmlFor="name" className="block text-sm font-medium text-neutral-400 mb-2">
-                  Name
-                </label>
-                <input
-                  type="text"
-                  id="name"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  required
-                  className="w-full px-6 py-4 bg-neutral-900 border border-neutral-800 rounded-2xl text-white placeholder-neutral-600 focus:outline-none focus:border-neutral-600 transition-colors duration-300"
-                  placeholder="Your name"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="email" className="block text-sm font-medium text-neutral-400 mb-2">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  required
-                  className="w-full px-6 py-4 bg-neutral-900 border border-neutral-800 rounded-2xl text-white placeholder-neutral-600 focus:outline-none focus:border-neutral-600 transition-colors duration-300"
-                  placeholder="your.email@example.com"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="phone" className="block text-sm font-medium text-neutral-400 mb-2">
-                  Phone
-                </label>
-                <input
-                  type="tel"
-                  id="phone"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  className="w-full px-6 py-4 bg-neutral-900 border border-neutral-800 rounded-2xl text-white placeholder-neutral-600 focus:outline-none focus:border-neutral-600 transition-colors duration-300"
-                  placeholder="+91 98765 43210"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="message" className="block text-sm font-medium text-neutral-400 mb-2">
-                  Message
-                </label>
-                <textarea
-                  id="message"
-                  name="message"
-                  value={formData.message}
-                  onChange={handleChange}
-                  required
-                  rows={6}
-                  className="w-full px-6 py-4 bg-neutral-900 border border-neutral-800 rounded-2xl text-white placeholder-neutral-600 focus:outline-none focus:border-neutral-600 transition-colors duration-300 resize-none"
-                  placeholder="Tell us about your project..."
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full px-8 py-4 bg-white text-black rounded-full font-medium text-lg hover:bg-neutral-200 transition-all duration-300 flex items-center justify-center gap-2 group"
-              >
-                Send Message
-                <Send className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-              </button>
-            </form>
           </div>
         </div>
+      </section>
+
+      {/* Map/CTA Section (Light) */}
+      <section className="bg-[#E6E1D6] py-32 md:py-48 px-6">
+        <div className="max-w-7xl mx-auto text-center">
+          <h2 className="font-display text-5xl md:text-7xl font-normal uppercase tracking-normal leading-[1.1] text-[#2A2D30] mb-10">
+            Let's Build Your<br />Smart Home
+          </h2>
+          <p className="text-[17px] font-light tracking-wide leading-relaxed text-[#2A2D30]/80 max-w-lg mx-auto mb-14">
+            Whether you're starting fresh or upgrading an existing setup, our team is ready to help you create the perfect HomeKit ecosystem.
+          </p>
+          <Link
+            to="/pricing"
+            className="inline-block bg-[#2A2D30] text-[#F1EEE6] hover:bg-[#1a1c1e] hover:shadow-[0_4px_20px_-4px_rgba(42,45,48,0.35)] px-7 py-3.5 text-[11px] font-medium tracking-[0.15em] uppercase rounded-full transition-all duration-300"
+          >
+            View Pricing
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function DarkContactInfoItem({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="group py-7 border-b border-[#F1EEE6]/[0.06] last:border-0">
+      <div className="flex items-baseline gap-6">
+        <p className="text-[10px] font-medium tracking-[0.25em] uppercase text-[#F1EEE6]/65 w-20">
+          {label}
+        </p>
+        <p className="text-[17px] text-[#F1EEE6]/80 font-light tracking-[0.01em]">
+          {value}
+        </p>
       </div>
     </div>
   );
 }
 
-function ContactInfoItem({
-  icon,
-  label,
-  value,
-  href,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  href?: string;
-}) {
-  const content = (
-    <div className="flex items-start gap-4 p-6 bg-neutral-900 border border-neutral-800 rounded-2xl hover:border-neutral-700 transition-all duration-300">
-      <div className="flex-shrink-0 text-white">{icon}</div>
-      <div>
-        <div className="text-sm text-neutral-500 mb-1">{label}</div>
-        <div className="text-lg text-white font-light">{value}</div>
-      </div>
+function DarkListBullet({ text }: { text: string }) {
+  return (
+    <div className="flex items-center gap-5 py-5 border-b border-[#F1EEE6]/[0.06] last:border-0 group">
+      <div className="w-1.5 h-1.5 rounded-full bg-[#F1EEE6]/40 flex-shrink-0" />
+      <span className="text-[#F1EEE6]/80 font-light tracking-wide text-[17px]">
+        {text}
+      </span>
     </div>
   );
-
-  if (href) {
-    return (
-      <a href={href} className="block">
-        {content}
-      </a>
-    );
-  }
-
-  return content;
 }
