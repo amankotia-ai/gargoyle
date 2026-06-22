@@ -1,0 +1,82 @@
+{
+  "version": "1",
+  "rules": [
+    {
+      "id": "pricing-comparison-exit-offer",
+      "name": "Comparison-intent exit-intent offer on /pricing",
+      "description": "High-intent comparison visitors leaving /pricing get an honest comparison CTA. Holdout 10% as control.",
+      "status": "active",
+      "segment": "search:comparison",
+      "metric": "trial_start",
+      "priority": 10,
+      "holdout": 0.1,
+      "frequencyCap": { "per": "session", "max": 1 },
+      "audience": {
+        "type": "all",
+        "conditions": [
+          { "type": "currentPath", "match": { "op": "equals", "value": "/pricing" } },
+          { "type": "utm", "param": "term", "match": { "op": "contains", "value": "vs" } },
+          { "type": "exitIntent" }
+        ]
+      },
+      "actions": [
+        {
+          "type": "overlay",
+          "overlay": "popup",
+          "animation": "zoom",
+          "dismissible": true,
+          "html": "<h3 style=\"margin:0 0 8px\">Comparing options?</h3><p style=\"margin:0 0 14px\">See exactly how we stack up — no fluff.</p><a href=\"/compare\" style=\"display:inline-block;background:#111;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none\">See the comparison</a>"
+        }
+      ]
+    },
+    {
+      "id": "returning-visitor-cta",
+      "name": "Warmer CTA for returning, engaged visitors",
+      "status": "active",
+      "metric": "trial_start",
+      "priority": 5,
+      "audience": {
+        "type": "all",
+        "conditions": [
+          { "type": "session", "field": "isReturning", "match": { "op": "equals", "value": true } },
+          { "type": "pageViewCount", "timeframe": { "window": "all" }, "match": { "op": "gte", "value": 3 } }
+        ]
+      },
+      "actions": [
+        { "type": "modifyButton", "selector": "[data-cta=primary]", "label": "Pick up where you left off" }
+      ]
+    },
+    {
+      "id": "mobile-scroll-sticky-cta",
+      "name": "Reveal sticky CTA on mobile after 60% scroll",
+      "status": "active",
+      "audience": {
+        "type": "all",
+        "conditions": [
+          { "type": "device", "field": "type", "match": { "op": "equals", "value": "mobile" } },
+          { "type": "scrollDepth", "percent": 60 }
+        ]
+      },
+      "actions": [
+        { "type": "setVisibility", "selector": "#sticky-cta", "visible": true, "animation": "slide", "durationMs": 250 }
+      ]
+    },
+    {
+      "id": "eu-consent-localized-banner",
+      "name": "EU localized value banner (consent-gated)",
+      "description": "Geo targeting is identity-touching, so consentRequired is true.",
+      "status": "active",
+      "consentRequired": true,
+      "frequencyCap": { "per": "day", "max": 1 },
+      "audience": {
+        "type": "geo",
+        "field": "country",
+        "match": { "op": "in", "value": ["DE", "FR", "ES", "IT"] }
+      },
+      "actions": [
+        { "type": "overlay", "overlay": "banner", "position": "bottom", "animation": "slide", "autoCloseMs": 12000,
+          "html": "<p style=\"margin:0\">Now with EU data residency and localized billing.</p>" }
+      ]
+    }
+  ]
+}
