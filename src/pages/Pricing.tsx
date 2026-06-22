@@ -270,6 +270,139 @@ export default function Pricing() {
     return () => ctx.revert();
   }, []);
 
+  // Inject Product structured data for AI discoverability
+  useEffect(() => {
+    const script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.id = 'pricing-product-schema';
+    script.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      'name': 'Gargoyle Smart Home Hardware Catalog',
+      'description': 'Apple HomeKit-compatible smart home devices installed by Gargoyle — Aqara hubs, switches, sensors, cameras, locks, and Apple HomePod/TV.',
+      'url': 'https://gargoyle.in/pricing',
+      'itemListElement': [
+        {
+          '@type': 'ListItem',
+          'position': 1,
+          'item': {
+            '@type': 'Product',
+            'name': 'Aqara Hub M3',
+            'description': 'Central smart home hub supporting Zigbee 3.0 and Matter. Required for all Aqara device installations.',
+            'brand': { '@type': 'Brand', 'name': 'Aqara' },
+            'category': 'Smart Home Hubs',
+          },
+        },
+        {
+          '@type': 'ListItem',
+          'position': 2,
+          'item': {
+            '@type': 'Product',
+            'name': 'Aqara Smart Wall Switch Z1 Pro',
+            'description': 'HomeKit-compatible smart wall switch available in single, double, triple, and quad-gang configurations.',
+            'brand': { '@type': 'Brand', 'name': 'Aqara' },
+            'category': 'Smart Switches',
+          },
+        },
+        {
+          '@type': 'ListItem',
+          'position': 3,
+          'item': {
+            '@type': 'Product',
+            'name': 'Aqara Dual Relay Module T2',
+            'description': 'Retrofit-friendly smart relay module that fits behind existing switches for invisible smart home control.',
+            'brand': { '@type': 'Brand', 'name': 'Aqara' },
+            'category': 'Smart Relays',
+          },
+        },
+        {
+          '@type': 'ListItem',
+          'position': 4,
+          'item': {
+            '@type': 'Product',
+            'name': 'Aqara LED Bulb T2 GU10',
+            'description': 'HomeKit-compatible GU10 smart LED bulb with colour temperature and RGB control.',
+            'brand': { '@type': 'Brand', 'name': 'Aqara' },
+            'category': 'Smart Lighting',
+          },
+        },
+        {
+          '@type': 'ListItem',
+          'position': 5,
+          'item': {
+            '@type': 'Product',
+            'name': 'Aqara Presence Sensor FP2',
+            'description': 'Advanced mmWave presence sensor with zone detection for HomeKit automation.',
+            'brand': { '@type': 'Brand', 'name': 'Aqara' },
+            'category': 'Sensors',
+          },
+        },
+        {
+          '@type': 'ListItem',
+          'position': 6,
+          'item': {
+            '@type': 'Product',
+            'name': 'Aqara Camera E1',
+            'description': 'Indoor security camera with HomeKit Secure Video support and on-device processing.',
+            'brand': { '@type': 'Brand', 'name': 'Aqara' },
+            'category': 'Security Cameras',
+          },
+        },
+        {
+          '@type': 'ListItem',
+          'position': 7,
+          'item': {
+            '@type': 'Product',
+            'name': 'Aqara Smart Lock D200i',
+            'description': 'Premium fingerprint smart lock with HomeKit integration for keyless entry.',
+            'brand': { '@type': 'Brand', 'name': 'Aqara' },
+            'category': 'Smart Locks',
+          },
+        },
+        {
+          '@type': 'ListItem',
+          'position': 8,
+          'item': {
+            '@type': 'Product',
+            'name': 'Apple HomePod',
+            'description': 'Smart speaker and HomeKit hub for Siri voice control and multi-zone AirPlay 2 audio.',
+            'brand': { '@type': 'Brand', 'name': 'Apple' },
+            'category': 'Voice Control & Audio',
+            'offers': { '@type': 'Offer', 'price': '32900', 'priceCurrency': 'INR' },
+          },
+        },
+        {
+          '@type': 'ListItem',
+          'position': 9,
+          'item': {
+            '@type': 'Product',
+            'name': 'Apple HomePod mini',
+            'description': 'Compact smart speaker and HomeKit hub for Siri control in every room.',
+            'brand': { '@type': 'Brand', 'name': 'Apple' },
+            'category': 'Voice Control & Audio',
+            'offers': { '@type': 'Offer', 'price': '10900', 'priceCurrency': 'INR' },
+          },
+        },
+        {
+          '@type': 'ListItem',
+          'position': 10,
+          'item': {
+            '@type': 'Product',
+            'name': 'Aqara Curtain Controller C3',
+            'description': 'Motorised curtain controller with HomeKit and Siri support for automated curtain control.',
+            'brand': { '@type': 'Brand', 'name': 'Aqara' },
+            'category': 'Curtain Automation',
+          },
+        },
+      ],
+    });
+    document.head.appendChild(script);
+    return () => {
+      const el = document.getElementById('pricing-product-schema');
+      if (el) el.remove();
+    };
+  }, []);
+
   useEffect(() => {
     const items = parseCsvItems(itemsCsv);
     setAllItems(items);

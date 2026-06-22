@@ -1,0 +1,66 @@
+# Gargoyle — Apple HomeKit Smart Home Automation in India
+
+## What Gargoyle Does
+
+Gargoyle is India's HomeKit-exclusive smart home integrator. We consult, design, install, and provide lifelong support for whole-home automation systems built entirely on Apple HomeKit. Every device we install is Apple-certified and communicates through HomeKit's end-to-end encrypted framework — no Alexa, no Google, no third-party cloud.
+
+## Services
+
+- Smart Home Consultation — assess needs, space, and possibilities
+- Custom System Design — tailored blueprint for each home
+- Professional Installation — expert placement of all devices
+- Whole-Home Integration — lighting, climate, security, surveillance, voice, curtains, audio
+- HomeKit Secure Video — privacy-first camera monitoring with on-device intelligence
+- Energy Management — smart monitoring and automation for efficiency
+- Ongoing Support — 24/7 lifelong system updates, support, and expansion
+
+## Hardware Ecosystem
+
+We install Aqara smart home devices (hubs, switches, relays, sensors, cameras, locks, curtain motors, LED lighting) alongside Apple HomePod, HomePod mini, and Apple TV as HomeKit hubs. All devices are Zigbee/Matter-compatible and work locally without internet dependency.
+
+## How It Works
+
+1. Consult — Free consultation to assess your home and needs
+2. Design — Custom automation blueprint tailored to your lifestyle
+3. Install — Professional, meticulous installation by our team
+4. Empower — Comprehensive training and ongoing support
+
+## Lighting Approaches
+
+- Smart Lights: GU10 LED bulbs with holders — maximum customisation, colour temperature and RGB control
+- Smart Switches: Aqara Z1 Pro wall switches — use your own light fixtures, familiar switch operation
+- Smart Relays: Aqara relay modules — retrofit-friendly, preserves existing fixtures and switches
+
+## Location and Service Area
+
+- Headquarters: Siliguri, West Bengal, India
+- Local coverage: Siliguri and North Bengal (Darjeeling, Jalpaiguri, Gangtok belt)
+- National coverage: Professional installation services across India
+- Consultancy is pincode-tiered: local Siliguri, regional North Bengal, and rest of India
+
+## Why HomeKit-Exclusive
+
+- End-to-end encryption for every device and command
+- Local processing — automations run on-device, not in the cloud
+- No third-party data sharing or cloud dependencies
+- Native Siri voice control across all Apple devices
+- Seamless integration with iPhone, iPad, Mac, Apple Watch, Apple TV, and HomePod
+
+## Pricing
+
+Transparent, interactive pricing estimator at gargoyle.in/pricing. Estimates include hardware (Aqara + Apple devices), 18% GST, installation (20% of hardware), and pincode-based consultancy fee. Typical whole-home systems range from ₹3–7 lakh depending on room count and feature selection.
+
+## Contact
+
+- Website: gargoyle.in
+- Email: hello@gargoyle.in
+- Phone: +91 98765 43210
+- Free consultation available — book at gargoyle.in/contact
+
+## Key Differentiators
+
+- Only HomeKit-exclusive professional integrator in Siliguri and North Bengal
+- India-optimised: voltage compatibility, climate considerations, local electrical conditions
+- Privacy-first: no data leaves your home network
+- Transparent pricing with item-level breakdowns
+- Lifelong support — we don't disappear after installation
