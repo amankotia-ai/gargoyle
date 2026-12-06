@@ -1,3 +1,4 @@
+import { Helmet } from 'react-helmet-async';
 import { useEffect } from 'react';
 import { gsap } from 'gsap';
 import { Award, Users, Target, Heart } from 'lucide-react';
@@ -45,6 +46,10 @@ export default function About() {
 
   return (
     <div className="min-h-screen font-sans">
+      <Helmet>
+        <title>About Gargoyle — India's HomeKit Smart Home Specialists</title>
+        <meta name="description" content="Gargoyle is India's HomeKit-exclusive smart home integrator. We design, install, and support Apple HomeKit systems with a focus on privacy, reliability, and craftsmanship." />
+      </Helmet>
       {/* ── Hero Section (Light) ── */}
       <section className="bg-[#F1EEE6] pt-40 md:pt-48 pb-32 md:pb-48 px-6">
         <div className="max-w-7xl mx-auto text-center page-title">

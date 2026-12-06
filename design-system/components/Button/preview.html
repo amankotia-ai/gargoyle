@@ -1,0 +1,20 @@
+<!-- @dsCard group="Actions" height=260 subtitle="Pill, ink fill, lamp dot. Hover fills with lamp. Night ground flips to a lamp fill." -->
+<div style="display:grid;grid-template-columns:1fr 1fr;min-height:260px">
+  <div style="padding:32px;display:flex;flex-direction:column;gap:20px;justify-content:center">
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <a class="g-btn" href="#"><i></i>Book a consultation</a>
+      <a class="g-btn is-hover" href="#"><i></i>Hover</a>
+    </div>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <a class="g-btn g-btn--sm" href="#"><i></i>Estimate your home</a>
+      <button class="g-play on" aria-label="Pause rotation" aria-pressed="true"><svg class="pl" viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z"/></svg><svg class="pa" viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg></button>
+      <button class="g-play" aria-label="Play rotation" aria-pressed="false"><svg class="pl" viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z"/></svg><svg class="pa" viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg></button>
+      <button class="g-link">All on</button>
+    </div>
+  </div>
+  <div data-theme="dark" style="background:var(--stone);color:var(--ink);padding:32px;display:flex;flex-direction:column;gap:20px;justify-content:center">
+    <a class="g-btn" href="#"><i></i>Book a consultation</a>
+    <a class="g-btn is-hover" href="#" style="align-self:flex-start"><i></i>Hover</a>
+  </div>
+</div>
+<script>document.querySelectorAll('.g-play').forEach(function(b){b.addEventListener('click',function(){var on=!b.classList.contains('on');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});});</script>

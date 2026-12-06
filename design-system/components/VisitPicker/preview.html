@@ -1,0 +1,32 @@
+<!-- @dsCard group="Decision flow" height=300 width=1280 subtitle="Pick a day for the site visit: two weeks in view, the lift follows the chosen day." -->
+<section style="padding:40px">
+  <div style="display:grid;grid-template-columns:280px 1fr;column-gap:40px;align-items:center">
+    <div><h2 class="heading">Pick a day for the site visit</h2><p class="g-mute" style="margin-top:8px;max-width:30ch">Monday to Saturday, from 8 December. We confirm on WhatsApp within four hours.</p></div>
+    <section class="g-tray g-dates" data-g="dates" aria-label="Visit day">
+      <button class="g-pg" type="button" data-dir="-1" aria-label="Earlier days"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+      <div class="g-days"><div class="g-weeks" id="weeks" role="radiogroup" aria-label="Visit day"></div></div>
+      <button class="g-pg" type="button" data-dir="1" aria-label="Later days"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button>
+      <button class="g-go" type="button"><span>Book the visit<small id="when">Thursday 10 December</small></span><i></i></button>
+    </section>
+  </div>
+</section>
+<script>
+(function(){
+  var DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],LONG=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var weeks=document.getElementById('weeks'),start=new Date(2026,11,7),earliest=new Date(2026,11,8),full={'2026-12-12':1,'2026-12-16':1};
+  for(var w=0;w<4;w++){var wk=document.createElement('div');wk.className='g-week';
+    for(var i=0;i<6;i++){var d=new Date(start);d.setDate(start.getDate()+w*7+i);
+      var key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      var b=document.createElement('button');b.type='button';b.className='g-day';b.dataset.value=key;
+      b.dataset.label=LONG[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()];
+      b.innerHTML='<span class="dow">'+DOW[d.getDay()]+'</span><span class="num">'+d.getDate()+'</span>';
+      b.setAttribute('aria-label',b.dataset.label+(full[key]?', fully booked':''));
+      if(d<earliest||full[key])b.disabled=true;
+      if(key==='2026-12-10')b.setAttribute('aria-checked','true');
+      wk.appendChild(b);}
+    weeks.appendChild(wk);}
+  Gargoyle.mount(document.body);
+  document.addEventListener('g:select',function(e){if(e.detail.button&&e.detail.button.dataset.label)document.getElementById('when').textContent=e.detail.button.dataset.label;});
+})();
+</script>

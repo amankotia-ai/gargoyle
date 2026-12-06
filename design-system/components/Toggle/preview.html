@@ -1,0 +1,9 @@
+<!-- @dsCard group="Actions" height=200 subtitle="30 x 16 switch. Ink track and lamp knob when on." -->
+<div style="padding:32px;max-width:420px">
+  <ul style="list-style:none;margin:0;padding:0">
+    <li><button class="tg-row" aria-pressed="false" style="display:flex;justify-content:space-between;align-items:center;width:100%;height:44px;border-top:1px solid var(--ink)"><span>Front door</span><i class="g-toggle"></i></button></li>
+    <li><button class="tg-row on" aria-pressed="true" style="display:flex;justify-content:space-between;align-items:center;width:100%;height:44px;border-top:1px solid var(--line)"><span>Living room lights</span><i class="g-toggle"></i></button></li>
+    <li><button class="tg-row on" aria-pressed="true" style="display:flex;justify-content:space-between;align-items:center;width:100%;height:44px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><span>Cameras</span><i class="g-toggle"></i></button></li>
+  </ul>
+</div>
+<script>document.querySelectorAll('.tg-row').forEach(function(b){b.addEventListener('click',function(){var on=!b.classList.contains('on');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});});</script>

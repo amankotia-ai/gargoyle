@@ -1,3 +1,4 @@
+import { Helmet } from 'react-helmet-async';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
@@ -53,6 +54,10 @@ export default function Contact() {
 
   return (
     <div className="min-h-screen">
+      <Helmet>
+        <title>Book Free Consultation — Gargoyle HomeKit Specialists</title>
+        <meta name="description" content="Book a free Apple HomeKit smart home consultation with Gargoyle. We assess your home, design a custom automation plan, and give you a transparent quote. Serving India." />
+      </Helmet>
       {/* Hero Section (Light) */}
       <section className="bg-[#F1EEE6] py-32 md:py-48 px-6">
         <div className="max-w-7xl mx-auto text-center page-title">

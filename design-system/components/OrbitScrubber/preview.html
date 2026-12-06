@@ -1,0 +1,9 @@
+<!-- @dsCard group="Hero" height=150 subtitle="Play or pause the turntable, drag the 12-tick track, read the bearing." -->
+<div style="padding:44px 40px">
+  <div class="g-orbit" data-g="orbit" data-az="24" data-play="true" style="max-width:640px">
+    <button class="g-play" aria-label="Pause rotation"><svg class="pl" viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z"/></svg><svg class="pa" viewBox="0 0 12 12"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg></button>
+    <div class="g-track" role="slider" tabindex="0" aria-label="Turn the house" aria-valuemin="0" aria-valuemax="359" aria-valuenow="24"><span class="g-knob"></span></div>
+    <output class="g-deg">024°</output>
+  </div>
+</div>
+<script>Gargoyle.mount(document.body);</script>

@@ -1,0 +1,22 @@
+<!-- @dsCard group="Actions" height=200 subtitle="Pill options inside a labelled param. One selected." -->
+<div style="padding:32px;display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:720px">
+  <div class="g-param">
+    <span>Shades</span>
+    <output>One window</output>
+    <div class="g-seg" data-g="select" aria-label="Shades">
+      <button data-value="None" aria-pressed="false">None</button>
+      <button data-value="One window" class="on" aria-pressed="true">One window</button>
+      <button data-value="Two windows" aria-pressed="false">Two windows</button>
+    </div>
+  </div>
+  <div class="g-param">
+    <span>Hub</span>
+    <output>HomePod mini</output>
+    <div class="g-seg" data-g="select" aria-label="Hub">
+      <button data-value="HomePod mini" class="on" aria-pressed="true">HomePod mini</button>
+      <button data-value="HomePod" aria-pressed="false">HomePod</button>
+      <button data-value="Apple TV 4K" aria-pressed="false">Apple TV 4K</button>
+    </div>
+  </div>
+</div>
+<script>Gargoyle.mount(document.body);document.addEventListener('g:select',function(e){var p=e.target.closest('.g-param');if(p)p.querySelector('output').textContent=e.detail.value;});</script>

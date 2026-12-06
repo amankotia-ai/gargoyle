@@ -1,59 +1,21 @@
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
-import Navigation from './components/Navigation';
-import { lazy, Suspense, useEffect } from 'react';
-import PageLoader from './components/PageLoader';
+import { lazy, type ComponentType } from 'react';
+import SiteRoutes, { type PageTable } from './site/shell/SiteRoutes';
+import { ROUTES } from './site/shell/routes';
 
-const Home = lazy(() => import('./pages/Home'));
-const Services = lazy(() => import('./pages/Services'));
-const Solutions = lazy(() => import('./pages/Solutions'));
-const About = lazy(() => import('./pages/About'));
-const Contact = lazy(() => import('./pages/Contact'));
-const Pricing = lazy(() => import('./pages/Pricing'));
-const Account = lazy(() => import('./pages/Account'));
-const DesignSystem = lazy(() => import('./pages/DesignSystem'));
+/* Client routing. Each route renders src/site/pages/<Name>.tsx when that file exists, otherwise the old
+   src/pages/<Name>.tsx (src/site/shell/routes.ts lists the routes), inside the new shell. Pages load lazily,
+   one chunk each. The Router itself comes from the entry (main.tsx here, entry-server.tsx for the prerender). */
+type PageModule = { default: ComponentType };
+const NEW = import.meta.glob<PageModule>('./site/pages/*.tsx');
+const OLD = import.meta.glob<PageModule>('./pages/*.tsx');
 
-function RouteTransitions() {
-  const location = useLocation();
-
-  useEffect(() => {
-    // Scroll to top on route change
-    window.scrollTo({ top: 0 });
-  }, [location.pathname]);
-
-  return (
-    <div className="route-container">
-      <Suspense fallback={<div className="min-h-screen" />}>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/services" element={<Services />} />
-          <Route path="/solutions" element={<Solutions />} />
-          <Route path="/pricing" element={<Pricing />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/account" element={<Account />} />
-          <Route path="/design-system" element={<DesignSystem />} />
-        </Routes>
-      </Suspense>
-    </div>
-  );
+const PAGES: PageTable = {};
+for (const r of ROUTES) {
+  const fresh = r.legacyOnly ? undefined : NEW[`./site/pages/${r.page}.tsx`];
+  const load = fresh ?? OLD[`./pages/${r.page}.tsx`];
+  if (load && !PAGES[r.page]) PAGES[r.page] = { Page: lazy(load), legacy: !fresh };
 }
 
-function Layout() {
-  return (
-    <div className="min-h-screen">
-      <PageLoader />
-      <Navigation />
-      <RouteTransitions />
-    </div>
-  );
+export default function App() {
+  return <SiteRoutes pages={PAGES} />;
 }
-
-function App() {
-  return (
-    <Router>
-      <Layout />
-    </Router>
-  );
-}
-
-export default App;

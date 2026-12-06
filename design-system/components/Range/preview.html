@@ -1,0 +1,14 @@
+<!-- @dsCard group="Actions" height=170 subtitle="1px ink track, 16px ink thumb, live value above." -->
+<div style="padding:32px;display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:640px">
+  <div class="g-param">
+    <span>Room size</span>
+    <output id="o1">320 sq ft</output>
+    <input class="g-range" type="range" min="80" max="800" step="10" value="320" data-out="#o1" data-unit=" sq ft" aria-label="Room size in square feet">
+  </div>
+  <div class="g-param">
+    <span>Bulbs</span>
+    <output id="o2">6</output>
+    <input class="g-range" type="range" min="1" max="24" step="1" value="6" data-out="#o2" data-unit=" bulbs" aria-label="Number of bulbs">
+  </div>
+</div>
+<script>Gargoyle.mount(document.body);</script>

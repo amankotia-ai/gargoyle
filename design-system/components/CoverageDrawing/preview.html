@@ -1,0 +1,63 @@
+<!-- @dsCard group="Data" height=620 width=1280 subtitle="An isometric drawing of the Hill House with what each device reaches: light pools in lamp, camera view in mist." -->
+<section style="padding:40px">
+  <div class="g-grid" data-g="devices" id="scope" style="align-items:end">
+    <figure style="grid-column:1/9">
+      <svg class="g-axon" id="axon" role="img" aria-label="Isometric drawing of a two-storey house on a terrace. Switching a device in the list beside it shows what it reaches: the living room window lights, the bedroom shade closes, the front door opens, a camera on the front corner covers the drive, and three garden lights light the path."></svg>
+      <figcaption class="g-figcap"><span><span class="id">Fig. 1</span>Coverage, ground floor and garden</span>
+        <span><span class="g-key"><i class="k-lamp"></i>Light</span><span class="g-key"><i class="k-mist"></i>Camera view</span></span></figcaption>
+    </figure>
+    <div class="g-legend g-legend--static" style="grid-column:9/13;width:auto;background:none;padding:0">
+      <div class="g-legend__h"><span>Devices in the drawing</span><button data-g-all>All on</button></div>
+      <ol>
+        <li><button class="on" data-k="lights"><span class="n">01</span><span>Living room lights</span><span class="cd">T2</span><i class="g-toggle"></i></button></li>
+        <li><button data-k="shades"><span class="n">02</span><span>Bedroom shades</span><span class="cd">E1</span><i class="g-toggle"></i></button></li>
+        <li><button data-k="door"><span class="n">03</span><span>Front door</span><span class="cd">U100</span><i class="g-toggle"></i></button></li>
+        <li><button class="on" data-k="cams"><span class="n">04</span><span>Cameras</span><span class="cd">G5 Pro</span><i class="g-toggle"></i></button></li>
+        <li><button data-k="garden"><span class="n">05</span><span>Garden lights</span><span class="cd">T1</span><i class="g-toggle"></i></button></li>
+      </ol>
+    </div>
+  </div>
+</section>
+<script>
+(function(){
+  var S=15,svg=document.getElementById('axon'),out='';
+  function P(x,y,z){return [((x-y)*.866*S),((x+y)*.5*S-z*S)];}
+  function pts(a){return a.map(function(p){var q=P(p[0],p[1],p[2]);return q[0].toFixed(1)+','+q[1].toFixed(1);}).join(' ');}
+  function poly(a,c,k){out+='<polygon class="'+c+'"'+(k?' data-layer="'+k+'"':'')+' points="'+pts(a)+'"/>';}
+  function box(x0,x1,y0,y1,z0,z1){
+    poly([[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],'left e');
+    poly([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]],'right e');
+    poly([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],'top e');}
+  function ring(cx,cy,z,r,c,k){var a=[];for(var i=0;i<28;i++){var t=i/28*Math.PI*2;a.push([cx+r*Math.cos(t),cy+r*Math.sin(t),z]);}poly(a,c,k);}
+  function wedge(cx,cy,z,r,a0,a1,c,k){var a=[[cx,cy,z]];for(var i=0;i<=16;i++){var t=(a0+(a1-a0)*i/16)*Math.PI/180;a.push([cx+r*Math.cos(t),cy+r*Math.sin(t),z]);}poly(a,c,k);}
+  function mark(n,x,y,z,k){var q=P(x,y,z);out+='<g class="mk" data-mk="'+k+'"><circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="13"/><text x="'+q[0].toFixed(1)+'" y="'+q[1].toFixed(1)+'">'+n+'</text></g>';}
+  // ground, garden lights and the camera's view sit under the house
+  poly([[-5,-4,-.6],[22,-4,-.6],[22,17,-.6],[-5,17,-.6]],'ground');
+  ring(16.5,3,-.6,1.4,'pool','garden');ring(16.5,7.5,-.6,1.4,'pool','garden');ring(16.5,12,-.6,1.4,'pool','garden');
+  box(-2,14,-1,11,-.6,0);
+  wedge(12.3,8.3,0,9,18,72,'cone','cams');
+  // ground floor, its windows and door
+  box(0,12,0,8,0,3.2);
+  poly([[1,8,.5],[5.4,8,.5],[5.4,8,2.7],[1,8,2.7]],'gl e');
+  poly([[1,8,.5],[5.4,8,.5],[5.4,8,2.7],[1,8,2.7]],'lit e','lights');
+  poly([[6.4,8,.5],[10.6,8,.5],[10.6,8,2.7],[6.4,8,2.7]],'gl e');
+  poly([[12,2.8,0],[12,4.3,0],[12,4.3,2.4],[12,2.8,2.4]],'top e');
+  poly([[12,2.8,0],[12,4.3,0],[12,4.3,2.4],[12,2.8,2.4]],'lit e','door');
+  // upper floor, stepped back to leave a terrace, with a half-closed shade
+  box(0,8,0,8,3.2,6.4);
+  poly([[1,8,3.7],[5,8,3.7],[5,8,5.9],[1,8,5.9]],'gl e');
+  poly([[1,8,3.7],[5,8,3.7],[5,8,5.9],[1,8,5.9]],'top e','shades');
+  box(-.3,8.3,-.3,8.3,6.4,6.7);
+  box(8,12,7.8,8,3.2,4.2);
+  // markers, matching the hero: 1 and 4 on
+  mark(1,3.2,8,1.6,'lights');mark(2,3,8,5.3,'shades');mark(3,12,3.55,1.2,'door');mark(4,12,8,3.2,'cams');mark(5,16.5,7.5,-.6,'garden');
+  svg.innerHTML=out;
+  var b=svg.getBBox();svg.setAttribute('viewBox',[b.x-16,b.y-16,b.width+32,b.height+32].map(function(v){return v.toFixed(0);}).join(' '));
+  var scope=document.getElementById('scope');
+  scope.addEventListener('g:devices',function(e){var st=e.detail;
+    Object.keys(st).forEach(function(k){
+      svg.querySelectorAll('[data-layer="'+k+'"]').forEach(function(el){el.classList.toggle('off',!st[k]);});
+      svg.querySelectorAll('[data-mk="'+k+'"]').forEach(function(el){el.classList.toggle('on',!!st[k]);});});});
+  Gargoyle.mount(document.body);
+})();
+</script>

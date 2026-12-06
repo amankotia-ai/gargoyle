@@ -1,0 +1,5 @@
+/* The new site's global styles, loaded once by the shell for every route:
+   tokens (both themes, from design-system/tokens.json), then the component bundle (the CSS contract).
+   Fonts: Inter Tight is loaded by index.html (preconnect, non-blocking). */
+@import './tokens.css';
+@import './bundle.css';

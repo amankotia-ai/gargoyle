@@ -1,0 +1,47 @@
+<!-- @dsCard group="Decision flow" height=700 width=1280 subtitle="Two plans in a tray: all at once, or in two phases set with the ruler. Sample home with six rooms." -->
+<section style="padding:40px">
+  <section class="g-tray g-offers" data-g="offers" role="radiogroup" aria-label="Plan">
+    <article class="g-offer" role="radio" aria-checked="false" data-value="once">
+      <header class="g-offer__head"><div><h3>Everything at once</h3><p>One visit, every room done.</p></div>
+        <span class="g-radio"><svg viewBox="0 0 12 12"><path d="M2.5 6.2 5 8.6 9.6 3.6"/></svg></span></header>
+      <div class="sum"><span class="g-amount"><span class="cur">₹</span>3,20,000</span><p class="cap">Hardware for six rooms</p></div>
+      <div class="g-ruler fixed" aria-hidden="true"><svg></svg></div>
+      <div class="g-scale"><span>Nothing left for later</span></div>
+      <dl class="g-ledger">
+        <div><dt>GST<span class="g-rate">18%</span></dt><dd>₹57,600</dd></div>
+        <div><dt>Installation<span class="g-rate">20%</span></dt><dd>₹64,000</dd></div>
+        <div><dt>Consultancy, 734 pincodes</dt><dd>₹20,000</dd></div>
+        <div class="net"><dt>Total, installed</dt><dd>₹4,61,600</dd></div>
+      </dl>
+      <div class="g-later"><div class="g-later__row"><span>Later</span><span class="amt">₹0</span></div><p><b>₹4,61,600</b> in all, at today's prices.</p></div>
+    </article>
+    <article class="g-offer" role="radio" aria-checked="true" data-value="phased">
+      <header class="g-offer__head"><div><h3>In two phases</h3><p>Start with the rooms you use most.</p></div>
+        <span class="g-radio"><svg viewBox="0 0 12 12"><path d="M2.5 6.2 5 8.6 9.6 3.6"/></svg></span></header>
+      <div class="sum"><output class="g-amount" for="phase"><span class="cur">₹</span><span data-v="hw">1,60,000</span></output><p class="cap">Hardware in phase one</p></div>
+      <div class="g-ruler"><svg></svg><input id="phase" type="range" min="100000" max="300000" step="10000" value="160000" aria-label="Hardware in phase one"></div>
+      <div class="g-scale"><span>₹1,00,000</span><span>₹3,00,000</span></div>
+      <dl class="g-ledger">
+        <div><dt>GST<span class="g-rate">18%</span></dt><dd data-v="gst">₹28,800</dd></div>
+        <div><dt>Installation<span class="g-rate">20%</span></dt><dd data-v="ins">₹32,000</dd></div>
+        <div><dt>Consultancy, 734 pincodes</dt><dd>₹20,000</dd></div>
+        <div class="net"><dt>Phase one, installed</dt><dd data-v="net">₹2,40,800</dd></div>
+      </dl>
+      <div class="g-later up"><div class="g-later__row"><span>Phase two<span class="g-tipwrap"><button class="g-info" type="button" aria-label="How phase two is priced" aria-describedby="p2tip">i</button><span class="g-tip" id="p2tip" role="tooltip">The remaining rooms, with GST and installation, at today's catalogue prices. Apple and Aqara prices can change before you book it.</span></span></span><output class="amt" data-v="later">+₹2,20,800</output></div>
+        <p>About <b data-v="total">₹4,61,600</b> in all, whenever you are ready.</p></div>
+    </article>
+  </section>
+  <p class="small g-mute" style="margin-top:16px">Sample figures for a six-room home. Phasing terms need the founder's confirmation before launch.</p>
+</section>
+<script>
+(function(){
+  Gargoyle.mount(document.body);
+  var HW=320000,CONSULT=20000,q=function(k){return document.querySelector('[data-v="'+k+'"]');},inr=function(n){return '₹'+Gargoyle.indian(n);};
+  var r=document.getElementById('phase');
+  function update(){var h=+r.value,gst=h*.18,ins=h*.2,net=h+gst+ins+CONSULT,later=(HW-h)*1.38;
+    Gargoyle.tick(q('hw'),Gargoyle.indian(h));Gargoyle.tick(q('later'),'+'+inr(later),-1);
+    q('gst').textContent=inr(gst);q('ins').textContent=inr(ins);q('net').textContent=inr(net);q('total').textContent=inr(net+later);
+    r.setAttribute('aria-valuetext',inr(h)+' in phase one; about '+inr(later)+' in phase two');}
+  r.addEventListener('input',update);update();
+})();
+</script>

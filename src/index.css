@@ -1,25 +1,9 @@
+/* Tailwind, for the old pages in src/pages while they are being replaced (their base rules now live in
+   src/site/shell/shell.css under .legacy-page). The new site's styles are loaded by the shell:
+   src/site/design/site.css (tokens and the component bundle). */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-@layer base {
-  * {
-    @apply antialiased;
-  }
-
-  body {
-    @apply bg-[#F1EEE6] text-[#2A2D30] font-sans;
-  }
-
-  html {
-    scroll-behavior: smooth;
-  }
-
-  h1 { @apply tracking-tight font-semibold; }
-  h2 { @apply tracking-tight font-semibold; }
-  h3 { @apply font-semibold; }
-  p  { @apply font-light; }
-}
 
 @layer utilities {
   .text-balance {

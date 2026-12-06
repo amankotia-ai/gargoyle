@@ -1,0 +1,22 @@
+<!-- @dsCard group="Navigation" height=330 width=1280 subtitle="Category tabs, underline tabs and a view switch." -->
+<div style="padding:32px 40px;display:flex;flex-direction:column;gap:44px">
+  <div class="g-ptabs" role="tablist" data-g="select" aria-label="Room">
+    <button role="tab" aria-selected="false"><span>01</span><b>Entrance</b></button>
+    <button role="tab" class="on" aria-selected="true"><span>02</span><b>Living room</b></button>
+    <button role="tab" aria-selected="false"><span>03</span><b>Bedroom</b></button>
+    <button role="tab" aria-selected="false"><span>04</span><b>Kitchen</b></button>
+    <button role="tab" aria-selected="false"><span>05</span><b>Garden</b></button>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:end">
+    <div class="g-stabs" role="tablist" data-g="select" aria-label="Sheet">
+      <button role="tab" class="on" aria-selected="true">Devices</button>
+      <button role="tab" aria-selected="false">Breakdown</button>
+    </div>
+    <div class="g-views" data-g="select" aria-label="View" style="justify-content:flex-end">
+      <button class="on" aria-pressed="true">Plan</button>
+      <button aria-pressed="false">Wiring</button>
+      <button aria-pressed="false">Scene</button>
+    </div>
+  </div>
+</div>
+<script>Gargoyle.mount(document.body);</script>

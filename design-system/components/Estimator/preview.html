@@ -1,0 +1,77 @@
+<!-- @dsCard group="Estimator" height=900 width=1280 subtitle="Room tabs, a plan that redraws as you go, four params and a running sheet. Prices from Gargoyle's catalogue." -->
+<section class="g-section g-section--cream" style="padding:56px 40px">
+  <div class="g-ptabs" role="tablist" data-g="select" aria-label="Room" style="margin-bottom:8px">
+    <button role="tab" aria-selected="false" data-value="Entrance"><span>01</span><b>Entrance</b></button>
+    <button role="tab" class="on" aria-selected="true" data-value="Living"><span>02</span><b>Living room</b></button>
+    <button role="tab" aria-selected="false" data-value="Bedroom"><span>03</span><b>Bedroom</b></button>
+    <button role="tab" aria-selected="false" data-value="Kitchen"><span>04</span><b>Kitchen</b></button>
+    <button role="tab" aria-selected="false" data-value="Garden"><span>05</span><b>Garden</b></button>
+  </div>
+  <div class="g-est g-grid">
+    <div class="g-est__stage" style="background:var(--stone)">
+      <svg class="g-plan" id="plan" viewBox="0 0 800 460" width="100%" height="100%" aria-label="Plan of the living room with device markers"></svg>
+    </div>
+    <div class="g-est__ui"><span class="g-mute" id="planlab">Plan, 1 : 50</span>
+      <div class="g-views" data-g="select" aria-label="View"><button class="on" aria-pressed="true">Plan</button><button aria-pressed="false">Wiring</button><button aria-pressed="false">Scene</button></div></div>
+    <div class="g-est__params">
+      <div class="g-param"><span>Room size</span><output id="ov-size">320 sq ft</output><input class="g-range" id="size" type="range" min="80" max="800" step="10" value="320" aria-label="Room size in square feet"></div>
+      <div class="g-param"><span>Bulbs</span><output id="ov-bulbs">6 bulbs</output><input class="g-range" id="bulbs" type="range" min="1" max="16" step="1" value="6" aria-label="Number of bulbs"></div>
+      <div class="g-param"><span>Shades</span><output id="ov-shades">One window</output><div class="g-seg" id="shades" data-g="select" aria-label="Shades"><button data-value="0" aria-pressed="false">None</button><button data-value="1" class="on" aria-pressed="true">One</button><button data-value="2" aria-pressed="false">Two</button></div></div>
+      <div class="g-param"><span>Hub</span><output id="ov-hub">HomePod mini</output><div class="g-seg" id="hub" data-g="select" aria-label="Hub"><button data-value="mini" class="on" aria-pressed="true">mini</button><button data-value="pod" aria-pressed="false">HomePod</button><button data-value="tv" aria-pressed="false">Apple TV</button></div></div>
+    </div>
+    <aside class="g-est__sheet">
+      <div class="g-display" id="sname">Living</div>
+      <h3 class="heading" id="sdesc">Living room, 320 sq ft</h3>
+      <div class="g-stabs" role="tablist" data-g="select" id="stabs"><button role="tab" class="on" aria-selected="true" data-value="0">Devices</button><button role="tab" aria-selected="false" data-value="1">Breakdown</button></div>
+      <dl class="g-spec" id="rows" style="margin-top:2px"></dl>
+      <div class="g-price"><span>Indicative price, installed</span><strong id="total"></strong></div>
+      <button class="g-btn g-btn--block" id="add"><i></i><span>Add to my home</span></button>
+      <p class="g-est__note" id="note">Your home is empty</p>
+    </aside>
+  </div>
+</section>
+<script>
+(function(){
+  Gargoyle.mount(document.body);
+  var $=function(s){return document.querySelector(s);},inr=function(n){return '₹'+Gargoyle.indian(n);};
+  var HUB={mini:['Apple HomePod mini',10900],pod:['Apple HomePod',32900],tv:['Apple TV 4K',14900]};
+  var BULB=2600,QUAD=6500,CURTAIN=16000,SENSOR=4700;
+  var st={room:'Living',size:320,bulbs:6,shades:1,hub:'mini',tab:0},count=0,sum=0;
+  var NAMES={Entrance:'Entrance',Living:'Living room',Bedroom:'Bedroom',Kitchen:'Kitchen',Garden:'Garden'};
+  function lines(){var sw=Math.ceil(st.bulbs/4),se=Math.ceil(st.size/250);
+    return [[HUB[st.hub][0],1,HUB[st.hub][1]],['Bulb T2, tunable',st.bulbs,BULB],['Switch Z1 Pro, four gang',sw,QUAD],['Curtain driver E1',st.shades,CURTAIN],['Motion sensor P2',se,SENSOR]].filter(function(l){return l[1]>0;});}
+  function calc(){var hw=lines().reduce(function(a,l){return a+l[1]*l[2];},0),gst=Math.round(hw*.18),ins=Math.round(hw*.2);return {hw:hw,gst:gst,ins:ins,total:hw+gst+ins};}
+  function plan(){
+    var s='',n=st.bulbs,cols=Math.min(n,Math.ceil(Math.sqrt(n*1.8))),rows=Math.ceil(n/cols),x0=190,x1=610,y0=130,y1=330,i=0;
+    s+='<path class="wall" d="M120 60 H300 M560 60 H680 V400 H420 M340 400 H120 V60"/>';
+    s+='<path class="gl" d="M300 54 H560 M300 66 H560"/>';
+    s+='<rect class="ds" x="210" y="262" width="250" height="70"/><rect class="ds" x="270" y="178" width="130" height="56"/><rect class="ds" x="640" y="150" width="22" height="160"/>';
+    for(var r=0;r<rows;r++)for(var c=0;c<cols&&i<n;c++,i++){var x=cols>1?x0+(x1-x0)*c/(cols-1):(x0+x1)/2,y=rows>1?y0+(y1-y0)*r/(rows-1):(y0+y1)/2;
+      s+='<circle class="lit" cx="'+x.toFixed(0)+'" cy="'+y.toFixed(0)+'" r="40"/><circle cx="'+x.toFixed(0)+'" cy="'+y.toFixed(0)+'" r="6"/>';}
+    if(st.shades>0)s+='<path class="ds" d="M300 76 Q330 86 360 76 T420 76 T480 76 T540 76"/>';
+    if(st.shades>1)s+='<path class="gl" d="M674 140 V300 M686 140 V300"/><path class="ds" d="M664 140 Q654 170 664 200 T664 260 T664 300"/>';
+    var mk=function(x,y,t,on){return '<g class="mk'+(on?' on':'')+'"><circle cx="'+x+'" cy="'+y+'" r="15"/><text x="'+x+'" y="'+y+'">'+t+'</text></g>';};
+    s+=mk(651,230,1,true)+mk(x0-34,y0-34,2,true)+(st.shades?mk(430,92,3,false):'')+mk(316,384,4,false)+mk(660,84,5,false);
+    s+='<text class="lab" x="120" y="440">'+NAMES[st.room]+', '+Gargoyle.indian(st.size)+' sq ft</text>';
+    $('#plan').innerHTML=s;
+  }
+  function sheet(){
+    var c=calc(),rows=st.tab?[['Hardware',inr(c.hw)],['GST on hardware, 18%',inr(c.gst)],['Installation',inr(c.ins)],['Consultancy','By pincode']]:
+      lines().map(function(l){return [l[0],(l[1]>1?l[1]+' × ':'')+inr(l[2])];});
+    $('#rows').innerHTML=rows.map(function(r){return '<div><dt>'+r[0]+'</dt><dd>'+r[1]+'</dd></div>';}).join('');
+    $('#total').textContent=inr(c.total);
+    $('#sname').textContent=st.room;$('#sdesc').textContent=NAMES[st.room]+', '+Gargoyle.indian(st.size)+' sq ft';
+    $('#ov-size').textContent=Gargoyle.indian(st.size)+' sq ft';$('#ov-bulbs').textContent=st.bulbs+(st.bulbs>1?' bulbs':' bulb');
+    $('#ov-shades').textContent=['None','One window','Two windows'][st.shades];$('#ov-hub').textContent=HUB[st.hub][0].replace('Apple ','');
+    plan();
+  }
+  $('#size').addEventListener('input',function(e){st.size=+e.target.value;sheet();});
+  $('#bulbs').addEventListener('input',function(e){st.bulbs=+e.target.value;sheet();});
+  document.addEventListener('g:select',function(e){var g=e.target;
+    if(g.id==='shades')st.shades=+e.detail.value;else if(g.id==='hub')st.hub=e.detail.value;else if(g.id==='stabs')st.tab=+e.detail.value;
+    else if(g.classList.contains('g-ptabs'))st.room=e.detail.value;sheet();});
+  $('#add').addEventListener('click',function(){count++;sum+=calc().total;var s=$('#add span');s.textContent='Added';
+    $('#note').textContent=count+(count>1?' rooms':' room')+' in your home · '+inr(sum);setTimeout(function(){s.textContent='Add another room';},1400);});
+  sheet();
+})();
+</script>

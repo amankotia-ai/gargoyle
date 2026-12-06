@@ -1,0 +1,65 @@
+/* The shell's own rules, on top of the bundle. Everything here is a token; nothing restyles a bundle component. */
+
+/* Skip link: hidden until focused */
+.g-skip {
+  position: fixed; left: var(--margin); top: 12px; z-index: calc(var(--z-nav) + 1);
+  padding: 10px 16px; border-radius: var(--radius-pill); background: var(--ink); color: var(--on-ink); font-weight: 500;
+  transform: translateY(-200%);
+}
+.g-skip:focus-visible { transform: none; }
+main:focus { outline: none; }
+
+/* Brand: both logo pairs are rendered; the theme picks one */
+.g-brand > span { display: inline-flex; align-items: center; gap: 10px; }
+.g-brand--auto .g-brand__night { display: none; }
+[data-theme="dark"] .g-brand--auto .g-brand__day { display: none; }
+[data-theme="dark"] .g-brand--auto .g-brand__night { display: inline-flex; }
+
+/* Menu (below 980px only). The design system leaves the open sheet undesigned: this one uses only existing
+   parts (veil ground, heading-size rows on line rules, the block button). */
+.g-nav__menu, .g-menu { display: none; }
+@media (max-width: 980px) {
+  .g-nav > .g-btn { display: none; }
+  .g-nav__menu {
+    display: block; grid-column: 7 / 13; justify-self: end; height: 40px; padding: 0 2px;
+    font-weight: 500; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px;
+  }
+  .g-menu:not([hidden]) {
+    display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-40);
+    position: fixed; left: 0; right: 0; top: var(--space-72); height: calc(100dvh - var(--space-72));
+    padding: var(--space-8) var(--margin) var(--space-36); overflow-y: auto;
+    background: var(--stone); box-shadow: var(--shadow-hairline);
+  }
+  .g-menu ul { border-top: 1px solid var(--ink); }
+  .g-menu li + li { border-top: 1px solid var(--line); }
+  .g-menu li a {
+    display: flex; align-items: center; justify-content: space-between; height: 64px;
+    font-size: 24px; line-height: 1.2; font-weight: 500; letter-spacing: -.022em;
+  }
+  .g-menu li a[aria-current]::after {
+    content: ''; width: 8px; height: 8px; border-radius: var(--radius-round); background: var(--lamp); box-shadow: var(--shadow-ring);
+  }
+  .g-menu-open, .g-menu-open body { overflow: hidden; }
+}
+
+/* Footer additions: the legal line's text button, and the footer without its call to action */
+.g-legal button { font-size: 13px; color: inherit; transition: color var(--dur-quick); }
+.g-legal button:hover { color: var(--lamp); }
+.g-end--plain { padding-top: var(--space-96); }
+/* Footer opening on the house at night: the house runs edge to edge from the footer's top, the CTA under it */
+.g-end--night { padding-top: 0; }
+.g-end--night > .g-nighthouse { margin: 0 calc(-1 * var(--margin)) var(--space-40); }
+@media (min-width: 981px) { .g-cta--night > div { grid-column: 1 / 9; } }
+
+/* Old pages (src/pages) while their new versions are built: their own ground, type and base rules, kept inside
+   this wrapper so they never reach the new pages. :where() keeps each rule at element weight, so the old pages'
+   Tailwind utilities still win over it, as they did over the old base layer. */
+.legacy-page {
+  background: #F1EEE6; color: #2A2D30;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-size: 16px; line-height: 1.5; font-variant-numeric: normal;
+}
+:where(.legacy-page) h1, :where(.legacy-page) h2 { letter-spacing: -0.025em; font-weight: 600; }
+:where(.legacy-page) h3 { font-weight: 600; }
+:where(.legacy-page) p { font-weight: 300; text-wrap: wrap; }
+:where(.legacy-page) button { text-align: center; }

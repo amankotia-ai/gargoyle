@@ -1,3 +1,4 @@
+import { Helmet } from 'react-helmet-async';
 import { useEffect } from 'react';
 import { gsap } from 'gsap';
 import { Zap, Shield, Headphones, Home, Sparkles, Settings } from 'lucide-react';
@@ -41,6 +42,10 @@ export default function Services() {
 
   return (
     <div className="min-h-screen font-sans">
+      <Helmet>
+        <title>Smart Home Services — Consultation, Install & Support | Gargoyle</title>
+        <meta name="description" content="Gargoyle's Apple HomeKit services: free home consultation, professional device installation, and lifelong smart home support. Transparent process, no lock-in." />
+      </Helmet>
       {/* ── Hero Section (Light) ── */}
       <section className="bg-[#F1EEE6] pt-40 md:pt-48 pb-32 md:pb-48 px-6">
         <div className="max-w-7xl mx-auto text-center page-title">

@@ -39,6 +39,7 @@ export default function Navigation() {
     { path: '/', label: 'Home' },
     { path: '/solutions', label: 'Solutions' },
     { path: '/pricing', label: 'Pricing' },
+    { path: '/blog', label: 'Journal' },
     { path: '/about', label: 'About' },
     { path: '/account', label: 'Account' },
   ];
@@ -73,21 +74,18 @@ export default function Navigation() {
             </Link>
 
             {/* Desktop Nav Links */}
-            <div className="hidden md:flex items-center gap-8">
+            <div className="hidden md:flex items-center gap-1 border border-[#2A2D30]/10 rounded-full px-2 py-1.5 bg-[#2A2D30]/[0.02]">
               {navLinks.map((link) => (
                 <Link
                   key={link.path}
                   to={link.path}
-                  className={`relative px-1 py-2 text-[13px] tracking-[0.04em] transition-all duration-300 ${
+                  className={`px-4 py-1.5 rounded-full text-[12px] tracking-[0.05em] transition-all duration-300 ${
                     location.pathname === link.path
-                      ? 'text-[#2A2D30] font-medium'
-                      : 'text-[#2A2D30]/60 font-light hover:text-[#2A2D30]/80'
+                      ? 'bg-[#2A2D30] text-[#F1EEE6] font-medium'
+                      : 'text-[#2A2D30]/50 font-light hover:text-[#2A2D30] hover:bg-[#2A2D30]/[0.06]'
                   }`}
                 >
                   {link.label}
-                  {location.pathname === link.path && (
-                    <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[3px] h-[3px] rounded-full bg-[#2A2D30]" />
-                  )}
                 </Link>
               ))}
             </div>

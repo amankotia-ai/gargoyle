@@ -1,0 +1,20 @@
+<!-- @dsCard group="Content" height=640 width=1280 subtitle="One room open at a time; the Three.js house beside it walks its camera to that room and switches its systems." -->
+<section style="padding:48px 40px">
+  <div class="g-grid" style="align-items:start">
+    <ol class="g-rooms" data-g="rooms" data-shots="#shots" style="grid-column:1/5">
+      <li><button aria-expanded="false"><span>01</span><span>Entrance</span><i></i></button>
+        <div class="g-more"><div><p>Tap your iPhone or Watch on the lock and the door opens. After sunset the porch light comes on with it, and the doorbell shows who is there before you answer.</p><dl class="g-spec"><div><dt>Lock</dt><dd>U100</dd></div><div><dt>Doorbell</dt><dd>G4</dd></div></dl></div></div></li>
+      <li class="on"><button aria-expanded="true"><span>02</span><span>Living room</span><i></i></button>
+        <div class="g-more"><div><p>One scene for the evening: lights drop to a warm 2700 K, the shades close and the AC settles at 24°. Say it to Siri, or let the sunset start it.</p><dl class="g-spec"><div><dt>Lights</dt><dd>T2, six bulbs</dd></div><div><dt>Shades</dt><dd>Curtain E1</dd></div></dl></div></div></li>
+      <li><button aria-expanded="false"><span>03</span><span>Bedroom suite</span><i></i></button>
+        <div class="g-more"><div><p>Shades open slowly with your alarm. At night, one switch by the bed turns off every light in the house and locks the front door.</p><dl class="g-spec"><div><dt>Switch</dt><dd>Z1 Pro, four gang</dd></div><div><dt>Sensor</dt><dd>Motion P2</dd></div></dl></div></div></li>
+      <li><button aria-expanded="false"><span>04</span><span>Garden</span><i></i></button>
+        <div class="g-more"><div><p>Path lights follow the sun through the year. The cameras watch the gate and only tell you about people.</p><dl class="g-spec"><div><dt>Lights</dt><dd>T1 relay</dd></div><div><dt>Cameras</dt><dd>G5 Pro</dd></div></dl></div></div></li>
+    </ol>
+    <div class="g-shots" id="shots" style="grid-column:5/13;aspect-ratio:1536/1088;margin-right:-40px">
+      <canvas role="img" aria-label="The Hill House, seen from the open room"></canvas>
+    </div>
+  </div>
+</section>
+<script>Gargoyle.mount(document.body);</script>
+<script type="module">import { rooms } from '../../scene/house-scene.js'; rooms(document.querySelector('#shots canvas'), document.querySelector('.g-rooms'));</script>

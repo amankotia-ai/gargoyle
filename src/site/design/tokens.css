@@ -1,0 +1,106 @@
+/* Generated from design-system/tokens.json by build-tokens.mjs. Do not edit by hand: change the tokens and rerun. */
+:root, [data-theme="light"] {
+  --stone: #e8e5de;
+  --cream: #f1eee6;
+  --paper: #faf8f3;
+  --ink: #1c1d1f;
+  --slate: #63625c;
+  --line: rgba(28, 29, 31, 0.16);
+  --track: rgba(28, 29, 31, 0.22);
+  --glass: rgba(241, 238, 230, 0.72);
+  --veil: rgba(232, 229, 222, 0.84);
+  --lamp: #f6c15a;
+  --on-lamp: #1c1d1f;
+  --on-ink: #ffffff;
+  --error: #a3362c;
+  --mist: #3d607c;
+  --mist-tint: #a3b7c8;
+  --scene-plaster: #f1f0eb;
+  --scene-concrete: #c2c0b9;
+  --scene-paving: #d2d0c9;
+  --scene-frame: #2a2b29;
+  --scene-glass: #9eb3ad;
+  --scene-sky: #bfc9d9;
+  --scene-ground: #6b6b61;
+  --scene-glow: #ffd49a;
+  --shadow-hairline: 0 1px 0 rgba(28, 29, 31, 0.16);
+  --shadow-ring: 0 0 0 1px rgba(28, 29, 31, 0.25);
+  --shadow-knob: 0 0 0 4px #e8e5de;
+  --shadow-inset: inset 0 0 0 1px rgba(28, 29, 31, 0.22);
+  --shadow-focus: 0 0 0 2px #e8e5de, 0 0 0 4px #1c1d1f;
+  --shadow-lift: 0 0 0 1px rgba(28, 29, 31, 0.04), 0 1px 2px rgba(28, 29, 31, 0.05), 0 10px 24px -10px rgba(28, 29, 31, 0.14), 0 28px 56px -28px rgba(28, 29, 31, 0.14);
+  --shadow-handle: 0 0 0 1px rgba(28, 29, 31, 0.08), 0 2px 4px rgba(28, 29, 31, 0.12), 0 10px 18px -6px rgba(28, 29, 31, 0.28);
+}
+[data-theme="dark"] {
+  --stone: #161715;
+  --cream: #1f201e;
+  --paper: #262724;
+  --ink: #f1eee6;
+  --slate: #9a988f;
+  --line: rgba(241, 238, 230, 0.18);
+  --track: rgba(241, 238, 230, 0.26);
+  --glass: rgba(31, 32, 30, 0.72);
+  --veil: rgba(22, 23, 21, 0.84);
+  --lamp: #f6c15a;
+  --on-lamp: #1c1d1f;
+  --on-ink: #1c1d1f;
+  --error: #f08a7e;
+  --mist: #8fb0c9;
+  --mist-tint: #34495a;
+  --scene-plaster: #f1f0eb;
+  --scene-concrete: #c2c0b9;
+  --scene-paving: #d2d0c9;
+  --scene-frame: #2a2b29;
+  --scene-glass: #9eb3ad;
+  --scene-sky: #bfc9d9;
+  --scene-ground: #6b6b61;
+  --scene-glow: #ffd49a;
+  --shadow-hairline: 0 1px 0 rgba(241, 238, 230, 0.18);
+  --shadow-ring: 0 0 0 1px rgba(241, 238, 230, 0.3);
+  --shadow-knob: 0 0 0 4px #161715;
+  --shadow-inset: inset 0 0 0 1px rgba(241, 238, 230, 0.26);
+  --shadow-focus: 0 0 0 2px #161715, 0 0 0 4px #f6c15a;
+  --shadow-lift: 0 0 0 1px rgba(241, 238, 230, 0.07), 0 10px 24px -10px rgba(0, 0, 0, 0.55);
+  --shadow-handle: 0 0 0 1px rgba(241, 238, 230, 0.16), 0 6px 14px -4px rgba(0, 0, 0, 0.6);
+}
+:root {
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-28: 28px;
+  --space-36: 36px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-72: 72px;
+  --space-96: 96px;
+  --space-132: 132px;
+  --space-144: 144px;
+  --space-168: 168px;
+  --chip: 30px;
+  --row: 44px;
+  --radius-none: 0;
+  --radius-inner: 12px;
+  --radius-card: 20px;
+  --radius-tray: 28px;
+  --radius-pill: 999px;
+  --radius-round: 50%;
+  --blur-veil: 16px;
+  --blur-glass: 18px;
+  --z-scene: 1;
+  --z-hotspots: 2;
+  --z-overlay: 3;
+  --z-nav: 50;
+  --font-sans: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+}
+.display { font-family: var(--font-sans); font-size: 112px; line-height: 0.95; font-weight: 500; letter-spacing: -0.045em; }
+.figure { font-family: var(--font-sans); font-size: 112px; line-height: 0.8; font-weight: 500; letter-spacing: -0.05em; }
+.amount { font-family: var(--font-sans); font-size: 72px; line-height: 1; font-weight: 350; letter-spacing: -0.045em; }
+.title { font-family: var(--font-sans); font-size: 40px; line-height: 1.05; font-weight: 500; letter-spacing: -0.035em; }
+.heading { font-family: var(--font-sans); font-size: 24px; line-height: 1.2; font-weight: 500; letter-spacing: -0.022em; }
+.lead { font-family: var(--font-sans); font-size: 24px; line-height: 1.28; font-weight: 400; letter-spacing: -0.018em; }
+.prose { font-family: var(--font-sans); font-size: 18px; line-height: 1.6; font-weight: 400; letter-spacing: -0.005em; }
+.body { font-family: var(--font-sans); font-size: 15px; line-height: 1.5; font-weight: 400; letter-spacing: 0; }
+.small { font-family: var(--font-sans); font-size: 13px; line-height: 1.4; font-weight: 400; letter-spacing: 0; }

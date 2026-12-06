@@ -1,3 +1,4 @@
+import { Helmet } from 'react-helmet-async';
 import { useEffect, useMemo, useState } from 'react';
 import { gsap } from 'gsap';
 import { IndianRupee, Home, Video, Mic, Sparkles, Calculator, ArrowRight, Lock, AlertTriangle, Lightbulb, ToggleLeft, Zap } from 'lucide-react';
@@ -444,6 +445,10 @@ export default function Pricing() {
 
   return (
     <div className="min-h-screen">
+      <Helmet>
+        <title>Smart Home Pricing Estimator — Gargoyle HomeKit India</title>
+        <meta name="description" content="Get an instant estimate for your Apple HomeKit smart home in India. Configure rooms, lighting, security, cameras, and more. Transparent pricing, no hidden costs." />
+      </Helmet>
       {/* ============================================================ */}
       {/* HERO SECTION -- Light                                        */}
       {/* ============================================================ */}
@@ -541,7 +546,7 @@ export default function Pricing() {
                               )}
                             </div>
                             {opt.desc && (
-                              <p className="text-[12px] mt-1 text-[#F1EEE6]/40 font-light leading-relaxed">
+                              <p className="text-[13px] mt-1 text-[#F1EEE6]/65 font-light leading-relaxed">
                                 {opt.desc}
                               </p>
                             )}

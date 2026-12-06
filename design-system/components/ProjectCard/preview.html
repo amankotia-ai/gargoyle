@@ -1,0 +1,16 @@
+<!-- @dsCard group="Content" height=640 width=1280 subtitle="Three installs at three sizes: 5, 4 and 3 columns. Pictures are stills from the Three.js house kit. Sample content." -->
+<section style="padding:40px">
+  <div class="g-grid" style="align-items:start">
+    <figure class="g-pj" style="grid-column:1/6"><div class="g-ph" style="aspect-ratio:1/1"><canvas role="img" aria-label="Hill residence" data-model="villa"></canvas></div>
+      <figcaption><span>01</span>Hill residence<span>2025</span></figcaption><p><b>Siliguri</b>, West Bengal<br>42 devices · Lighting, Shades, Access</p></figure>
+    <figure class="g-pj" style="grid-column:6/10"><div class="g-ph" style="aspect-ratio:3/4"><canvas role="img" aria-label="Tea estate bungalow" data-model="bungalow"></canvas></div>
+      <figcaption><span>02</span>Tea estate bungalow<span>2025</span></figcaption><p><b>Kurseong</b>, Darjeeling<br>18 devices · Lighting, Climate</p></figure>
+    <figure class="g-pj" style="grid-column:10/13"><div class="g-ph" style="aspect-ratio:4/5"><canvas role="img" aria-label="Town apartment" data-model="apartment"></canvas></div>
+      <figcaption><span>03</span>Town apartment<span>2026</span></figcaption><p><b>Gangtok</b>, Sikkim<br>11 devices · Access, Cameras</p></figure>
+  </div>
+  <p class="small g-mute" style="margin-top:24px">Sample projects. Replace with real installs before launch.</p>
+</section>
+<script type="module">
+import { stills } from '../../scene/house-scene.js';
+stills([...document.querySelectorAll('.g-ph canvas')].map(c => ({ canvas: c, model: c.dataset.model })));
+</script>

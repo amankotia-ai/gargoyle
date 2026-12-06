@@ -1,0 +1,63 @@
+{
+  "v": 3,
+  "layout": "files",
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-05T22:33:00Z"
+  },
+  "title": "Gargoyle Design System",
+  "namespace": "Gargoyle",
+  "libraries": [],
+  "sections": {},
+  "groups": [
+    "Logos"
+  ],
+  "assetGroups": {
+    "Logos": {
+      "name": "Logos",
+      "tile": "m",
+      "order": [
+        "gargoyle-mark-ink.svg",
+        "gargoyle-wordmark-ink.svg",
+        "gargoyle-mark-light.svg",
+        "gargoyle-wordmark-light.svg"
+      ],
+      "files": {
+        "gargoyle-mark-ink.svg": {
+          "name": "gargoyle-mark-ink.svg",
+          "blob": "0aa7fbc1963ea649e2ecda20c2617b0a",
+          "size": 41840,
+          "type": "image/svg+xml"
+        },
+        "gargoyle-wordmark-ink.svg": {
+          "name": "gargoyle-wordmark-ink.svg",
+          "blob": "39ebcfbd078e9cde9dac180a5f48fa3a",
+          "size": 4252,
+          "type": "image/svg+xml"
+        },
+        "gargoyle-mark-light.svg": {
+          "name": "gargoyle-mark-light.svg",
+          "blob": "745a61ca8bf382a80f92444de42d088d",
+          "size": 41838,
+          "type": "image/svg+xml"
+        },
+        "gargoyle-wordmark-light.svg": {
+          "name": "gargoyle-wordmark-light.svg",
+          "blob": "880821bebb3112b47d0d0de1c11eda2c",
+          "size": 4252,
+          "type": "image/svg+xml"
+        }
+      }
+    }
+  },
+  "blobs": {},
+  "docs": {
+    "sections": []
+  },
+  "lastChange": {
+    "by": "Claude",
+    "at": "2026-12-06T03:05:00Z",
+    "via": "Claude Code",
+    "note": "Hero quiet variant: top mist starts lower (24% to 46%) so the hero line reads over the treetops"
+  }
+}

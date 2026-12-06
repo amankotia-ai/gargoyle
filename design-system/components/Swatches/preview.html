@@ -1,0 +1,14 @@
+<!-- @dsCard group="Actions" height=170 subtitle="30px discs with an ink ring when chosen. Here: bulb colour temperature." -->
+<div style="padding:32px;max-width:360px">
+  <div class="g-param">
+    <span>Colour temperature</span>
+    <output>2700 K, warm</output>
+    <div class="g-sws" data-g="select" aria-label="Colour temperature">
+      <button data-value="2200 K, candle" aria-label="2200 K, candle" style="background:#ff932c"></button>
+      <button data-value="2700 K, warm" class="on" aria-label="2700 K, warm" style="background:#ffa957"></button>
+      <button data-value="4000 K, neutral" aria-label="4000 K, neutral" style="background:#ffd1a3"></button>
+      <button data-value="6500 K, daylight" aria-label="6500 K, daylight" style="background:#fff9fd"></button>
+    </div>
+  </div>
+</div>
+<script>Gargoyle.mount(document.body);document.addEventListener('g:select',function(e){var p=e.target.closest('.g-param');if(p)p.querySelector('output').textContent=e.detail.value;});</script>

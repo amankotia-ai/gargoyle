@@ -1,0 +1,12 @@
+<!-- @dsCard group="Actions" height=330 subtitle="Underline fields. Slate label, ink rule, error in words." -->
+<div style="display:grid;grid-template-columns:1fr 1fr;min-height:330px">
+  <form style="padding:32px;display:flex;flex-direction:column;gap:22px" onsubmit="return false">
+    <div class="g-field"><label for="f1">Your name</label><input id="f1" autocomplete="name" placeholder="Full name"></div>
+    <div class="g-field"><label for="f2">WhatsApp number</label><input id="f2" type="tel" inputmode="tel" autocomplete="tel" value="+91 98"></div>
+    <div class="g-field invalid"><label for="f3">Pincode</label><input id="f3" inputmode="numeric" value="7340" aria-invalid="true" aria-describedby="f3m"><span class="msg" id="f3m">Enter all six digits of your pincode.</span></div>
+  </form>
+  <div data-theme="dark" style="background:var(--stone);color:var(--ink);padding:32px;display:flex;flex-direction:column;justify-content:center;gap:10px">
+    <h4 style="font-weight:400;color:var(--slate)">Notes from the hills</h4>
+    <form class="g-inline" onsubmit="return false"><input type="email" placeholder="Email address" aria-label="Email address"><button>Subscribe</button></form>
+  </div>
+</div>

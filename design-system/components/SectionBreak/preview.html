@@ -1,0 +1,11 @@
+<!-- @dsCard group="Content" height=640 width=1280 subtitle="The section breaker built from the house kit: the house at night, every system on, rising out of the footer." -->
+<footer class="g-end" data-theme="dark" style="padding:0">
+  <div class="g-nighthouse g-fade-b"><canvas aria-hidden="true"></canvas></div>
+  <div class="g-grid" style="padding:0 40px 72px"><h2 class="g-display" style="grid-column:1/9">See it in your own house.</h2></div>
+</footer>
+<script type="module">
+import { band } from '../../scene/house-scene.js';
+band(document.querySelector('.g-nighthouse canvas'), { model: 'villa', night: true, scroll: .02,
+  on: { lights: 1, shades: 1, door: 1, cams: 1, garden: 1 },
+  view: { az: 206, r: 42, h: 4.2, tgt: [-1.2, 3.4, 0], fov: Math.PI / 6, sy: -.2, k: 1 } });
+</script>

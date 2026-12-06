@@ -1,7 +1,32 @@
+import { Helmet } from 'react-helmet-async';
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
-import { Shield, Zap, Headphones, Home as HomeIcon, Smartphone, Lock, Lightbulb, Thermometer, Video, Apple, ArrowRight } from 'lucide-react';
+import { Shield, Zap, Headphones, Home as HomeIcon, Smartphone, Lock, Lightbulb, Thermometer, Video, ArrowRight, BookOpen } from 'lucide-react';
+
+const journalPosts = [
+  {
+    slug: 'what-a-smart-home-costs-in-india',
+    title: 'What does a smart home actually cost in India?',
+    description:
+      'An honest breakdown: the four parts of the price, what moves the number, and how to get a real figure for your home.',
+    tag: 'Pricing',
+  },
+  {
+    slug: 'apple-homekit-vs-alexa-google-home-privacy',
+    title: 'Apple HomeKit vs Alexa and Google Home: which smart home stays private?',
+    description:
+      'How the three big platforms differ on privacy and reliability, and why we build only for Apple Home.',
+    tag: 'Privacy',
+  },
+  {
+    slug: 'smart-home-power-cuts-weak-wifi-india',
+    title: 'Will my smart home survive a power cut or weak Wi-Fi?',
+    description:
+      'Smart homes in India face real infrastructure challenges. Here is how an Apple HomeKit home handles both.',
+    tag: 'Reliability',
+  },
+];
 
 export default function Home() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -89,6 +114,10 @@ export default function Home() {
       ref={containerRef}
       className="min-h-screen text-[#2A2D30] selection:bg-[#2A2D30] selection:text-[#F1EEE6] flex flex-col font-sans"
     >
+      <Helmet>
+        <title>Gargoyle — Apple HomeKit Automation in India</title>
+        <meta name="description" content="Gargoyle builds Apple HomeKit smart homes in India. Consultation, design, installation, and lifelong support for lighting, climate, security, and more." />
+      </Helmet>
       {/* ── Hero Section (Light - #F1EEE6) ── */}
       <section className="w-full bg-[#F1EEE6]">
         {/* Hero Content — offset for fixed nav */}
@@ -122,16 +151,6 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Home Image Reveal */}
-          <div className="w-full max-w-[90rem] mt-12 md:mt-20 image-reveal opacity-100 mx-auto pointer-events-none relative">
-            <img
-              src="/images/smart-home-render.png"
-              alt="Modern smart home architecture"
-              className="w-full h-auto object-cover object-top mix-blend-multiply opacity-95"
-            />
-            {/* Gradient fade into next section */}
-            <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#F1EEE6] to-transparent" />
-          </div>
         </div>
       </section>
 
@@ -163,11 +182,15 @@ export default function Home() {
       {/* ── Apple Ecosystem (Light - #E6E1D6) ── */}
       <section className="w-full bg-[#E6E1D6] py-32 md:py-48 px-6">
         <div className="max-w-7xl mx-auto">
-          <div className="grid lg:grid-cols-2 gap-20 lg:gap-24 items-center">
-            <div className="order-2 lg:order-1 flex justify-center lg:justify-start relative">
-              <Apple strokeWidth={0.5} className="w-64 h-64 lg:w-80 lg:h-80 text-[#2A2D30] opacity-[0.06] hover:opacity-[0.12] transition-opacity duration-1000" />
+          <div className="grid lg:grid-cols-2 gap-20 lg:gap-24 items-stretch">
+            <div className="order-2 lg:order-1 relative min-h-[320px]">
+              <img
+                src="/images/smart-home-render.png"
+                alt="A Gargoyle smart home fitted with Apple HomeKit automation"
+                className="image-reveal w-full h-full rounded-3xl object-cover"
+              />
             </div>
-            <div className="order-1 lg:order-2">
+            <div className="order-1 lg:order-2 flex flex-col justify-center">
               <span className="text-[10px] font-semibold tracking-[0.3em] uppercase text-[#2A2D30]/50 mb-8 block">
                 The Apple Ecosystem
               </span>
@@ -237,6 +260,62 @@ export default function Home() {
               title="Lifelong Support"
               desc="Ongoing system updates, support, and expansion services."
             />
+          </div>
+        </div>
+      </section>
+
+      {/* ── From the Journal (Alt Light - #E6E1D6) ── */}
+      <section className="w-full bg-[#E6E1D6] py-32 md:py-48 px-6">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-20 gap-8">
+            <div>
+              <span className="text-[10px] font-semibold tracking-[0.3em] uppercase text-[#2A2D30]/50 mb-6 block">
+                The Gargoyle Journal
+              </span>
+              <h2 className="font-display text-5xl md:text-7xl font-normal text-[#2A2D30] tracking-normal leading-none">
+                HONEST<br />ANSWERS
+              </h2>
+            </div>
+            <Link
+              to="/blog"
+              className="group inline-flex items-center gap-2 text-[11px] font-medium tracking-[0.15em] uppercase text-[#2A2D30]/60 hover:text-[#2A2D30] transition-colors duration-300 md:pb-2"
+            >
+              All articles
+              <ArrowRight strokeWidth={2} className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform duration-300" />
+            </Link>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-4">
+            {journalPosts.map((post) => (
+              <Link
+                key={post.slug}
+                to={`/blog/${post.slug}`}
+                className="group relative p-8 md:p-10 rounded-3xl border border-[#2A2D30]/[0.12] hover:border-[#2A2D30]/[0.22] bg-[#F1EEE6] transition-all duration-700 overflow-hidden flex flex-col"
+              >
+                {/* Subtle top accent on hover */}
+                <div className="absolute top-0 left-8 right-8 h-[1px] bg-gradient-to-r from-transparent via-[#2A2D30]/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+
+                <div className="relative z-10 flex flex-col h-full">
+                  <span className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#2A2D30]/60 border border-[#2A2D30]/15 rounded-full px-3 py-1.5 self-start mb-8 group-hover:border-[#2A2D30]/30 group-hover:text-[#2A2D30]/80 transition-all duration-500">
+                    {post.tag}
+                  </span>
+
+                  <h3 className="font-display text-xl md:text-2xl font-normal text-[#2A2D30] mb-4 tracking-normal leading-[1.1] flex-1 group-hover:text-[#2A2D30]/90 transition-colors duration-500">
+                    {post.title}
+                  </h3>
+
+                  <p className="text-[13px] text-[#2A2D30]/70 font-light leading-[1.7] tracking-wide mb-8">
+                    {post.description}
+                  </p>
+
+                  <div className="flex items-center gap-2 text-[11px] font-medium tracking-[0.12em] uppercase text-[#2A2D30]/60 group-hover:text-[#2A2D30]/90 transition-colors duration-500">
+                    <BookOpen strokeWidth={1.5} className="w-3.5 h-3.5" />
+                    <span>Read the guide</span>
+                    <ArrowRight strokeWidth={2} className="w-3 h-3 group-hover:translate-x-0.5 transition-transform duration-300" />
+                  </div>
+                </div>
+              </Link>
+            ))}
           </div>
         </div>
       </section>
@@ -366,7 +445,7 @@ function DarkFeatureCard({
           {icon}
         </div>
         <h3 className="font-display text-2xl md:text-3xl font-normal mb-3 text-white tracking-normal">{title}</h3>
-        <p className="text-[14px] text-[#737373] font-light leading-[1.7] tracking-wide mb-8">{desc}</p>
+        <p className="text-[16px] text-[#737373] font-light leading-[1.7] tracking-wide mb-8">{desc}</p>
         <div className="flex flex-wrap gap-2">
           {tags.map((tag, i) => (
             <span
@@ -402,7 +481,7 @@ function DarkProcessItem({ num, title, desc }: { num: string; title: string; des
         {num}
       </div>
       <h3 className="text-[12px] font-semibold text-[#F1EEE6]/90 mb-3 uppercase tracking-[0.25em]">{title}</h3>
-      <p className="text-[#737373] font-light leading-[1.7] tracking-wide text-[14px]">{desc}</p>
+      <p className="text-[#737373] font-light leading-[1.7] tracking-wide text-[16px]">{desc}</p>
     </div>
   );
 }
@@ -423,11 +502,11 @@ function ValueCard({
       <div className="absolute top-0 left-8 right-8 h-[1px] bg-gradient-to-r from-transparent via-[#2A2D30]/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
 
       <div className="relative z-10 flex flex-col items-center">
-        <div className="mb-8 text-[#2A2D30] opacity-35 group-hover:opacity-90 transition-all duration-700 group-hover:-translate-y-1">
+        <div className="mb-8 text-[#2A2D30] opacity-70 group-hover:opacity-100 transition-all duration-700 group-hover:-translate-y-1">
           {icon}
         </div>
         <h3 className="font-display text-2xl md:text-3xl font-normal text-[#2A2D30] mb-4 tracking-normal">{title}</h3>
-        <p className="text-[#2A2D30]/55 font-light leading-[1.7] tracking-wide text-[14px] max-w-xs">{desc}</p>
+        <p className="text-[#2A2D30] font-light leading-[1.7] tracking-wide text-[16px] max-w-xs">{desc}</p>
       </div>
     </div>
   );

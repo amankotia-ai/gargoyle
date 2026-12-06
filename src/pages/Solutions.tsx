@@ -1,3 +1,4 @@
+import { Helmet } from 'react-helmet-async';
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
@@ -189,6 +190,10 @@ export default function Solutions() {
 
   return (
     <div ref={containerRef} className="min-h-screen flex flex-col font-sans overflow-x-hidden">
+      <Helmet>
+        <title>HomeKit Solutions — Lighting, Security, Climate | Gargoyle</title>
+        <meta name="description" content="Apple HomeKit solutions for every room: smart lighting, security cameras, door locks, climate control, and whole-home automation. Designed and installed by Gargoyle in India." />
+      </Helmet>
       {/* ── Hero Section (Light) ── */}
       <section className="bg-[#F1EEE6] pt-40 md:pt-48 pb-32 md:pb-48 px-6">
         <div className="max-w-7xl mx-auto text-center page-title">
