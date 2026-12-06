@@ -10,45 +10,24 @@ internalLinks: ["/pricing", "/contact"]
 # NOTE: technical claims about HomeKit local processing and Aqara device behaviour are current as of Jun 2026. Re-confirm before publishing.
 ---
 
-It is the doubt that sits behind most others: *what happens when the power goes, or the internet drops?*
+In North Bengal, power cuts and patchy broadband are part of daily life. If a smart home only works when everything else does, it is not smart. Here is how a properly designed Apple HomeKit home handles both.
 
-In North Bengal, this is not a hypothetical. Load shedding, monsoon outages, and stretches of patchy broadband are part of daily life. If a smart home only works when everything else does, it is not smart — it is fragile. So here is how a properly designed Apple HomeKit home handles the reality of Indian infrastructure.
+## When the power goes out
 
-## What happens when the power goes out
+Your mains-powered devices lose power like everything else. But a well-planned system handles it:
 
-The short answer: your smart devices lose power, just like your tube lights and fans do. A smart switch with no electricity behind it cannot switch anything. That is physics, not a design flaw.
+**Battery-powered devices keep working.** Aqara smart locks, door sensors, and motion sensors run on batteries for months to over a year. A power cut does not affect them.
 
-But here is what a well-planned system gets right:
+**A UPS on your hub changes the equation.** Most homes in Siliguri already run an inverter. A small UPS (even 600VA) on your home hub and router keeps the brain of the system alive through a cut. Automations keep firing, sensors keep reporting, Siri still responds.
 
-**Smart locks stay locked.** Battery-powered devices — smart locks, door and window sensors, motion sensors — continue working through a power cut. Your home stays secured. Aqara smart locks, for instance, run on batteries that typically last many months to over a year, depending on the model and usage; a mains outage does not touch them.
+## When the Wi-Fi drops
 
-**Your hub remembers everything.** When power returns, a HomePod or Apple TV home hub restores your automations and schedules exactly as they were. Nothing needs to be reconfigured. The system picks up where it left off.
+**HomeKit processes locally.** Your HomePod or Apple TV runs automations in your house, not on a remote server. If broadband drops, time-based automations still fire and local devices still respond. Cloud-first platforms like Alexa and Google Home stop working when the internet goes.
 
-**An inverter or UPS changes the equation entirely.** If you already run an inverter — and most homes in Siliguri and the surrounding belt do — a small UPS (even a 600VA unit) on your home hub and router keeps the brain of your smart home alive through a cut. With that in place, battery-powered sensors, locks, and even Zigbee-connected devices continue to respond to automations while the lights are out. You can still unlock your door with Siri, still receive a notification if a window sensor trips.
-
-## What happens when the Wi-Fi drops
-
-This is where platform choice matters most.
-
-**HomeKit processes locally.** Your HomePod or Apple TV hub runs automations on the spot — in your house, not on a server in another country. If your broadband drops, time-based automations (lights at sunset, morning scenes) keep firing. Devices on the same local network still respond.
-
-Cloud-first platforms — Alexa and Google Home — route much of their thinking through remote servers. When the internet goes, commands that depend on that cloud path stop working. HomeKit's local-first architecture was designed for exactly this kind of unreliability.
-
-**Zigbee adds another layer of resilience.** Aqara devices communicate over Zigbee, a low-power mesh protocol that runs independently of your Wi-Fi network. Your Aqara hub talks to switches, sensors, and controllers over Zigbee even if Wi-Fi is down. As long as the hub has power, the mesh works.
+**Zigbee is independent of Wi-Fi.** Aqara devices talk to the hub over Zigbee mesh. As long as the hub has power, the mesh works regardless of your Wi-Fi state.
 
 ## What we design for
 
-When we plan a Gargoyle home, we think about power and connectivity from the start — not as an afterthought.
+We plan for power and connectivity from the start: mapping which devices go on backed-up circuits, positioning Zigbee hubs for full coverage, and using hardwired switches so the physical fallback always works. Before handover, we simulate an outage to confirm the system recovers cleanly.
 
-- **We map your inverter and UPS capacity** and recommend which devices to put on backed-up circuits, so the smart home core stays alive through a cut.
-- **We position Zigbee hubs for mesh strength**, not just convenience — so devices in distant rooms still respond reliably.
-- **We use hardwired switches and relays where it matters.** If the smart layer loses power, the physical switch still works. You are never locked out of your own lights.
-- **We test the failure path.** Before handover, we simulate an outage to confirm the system recovers cleanly. If it does not, we fix it before you move in.
-
-## The real question
-
-A smart home in a place with perfect infrastructure is easy. A smart home in North Bengal — where the monsoon tests everything and the grid tests everything else — has to be *engineered* for where it lives.
-
-That is what a consultation is for. [Try the estimator](/pricing) to see what a system might look like for your home, or [book a consultation](/contact) and we will design around your home, your inverter, your broadband, and the realities of your neighbourhood — not a brochure assumption about perfect conditions.
-
-Your home should be more dependable than your power supply. That is the point.
+A smart home in North Bengal has to be *engineered* for where it lives. [Try the estimator](/pricing) to see what a system might cost, or [book a consultation](/contact) and we will design around your home and your infrastructure.

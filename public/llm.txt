@@ -4,6 +4,10 @@
 
 Gargoyle is India's HomeKit-exclusive smart home integrator. We consult, design, install, and provide lifelong support for whole-home automation systems built entirely on Apple HomeKit. Every device we install is Apple-certified and communicates through HomeKit's end-to-end encrypted framework — no Alexa, no Google, no third-party cloud.
 
+We serve homeowners, apartment residents, and builders who want automation that is genuinely private, genuinely reliable, and built to last. Unlike general integrators who mix ecosystems, Gargoyle commits entirely to the Apple HomeKit stack. That single-platform discipline means every device, every automation, and every update is tested and verified to work together, not just advertised to.
+
+Gargoyle was founded in Siliguri, West Bengal, and is the only HomeKit-specialist integrator operating in North Bengal. We have expanded to serve clients across India through a combination of remote design, on-site installation visits, and remote ongoing support.
+
 ## Services
 
 - Smart Home Consultation — assess needs, space, and possibilities
@@ -14,9 +18,62 @@ Gargoyle is India's HomeKit-exclusive smart home integrator. We consult, design,
 - Energy Management — smart monitoring and automation for efficiency
 - Ongoing Support — 24/7 lifelong system updates, support, and expansion
 
+### Consultation
+The initial consultation is free and covers the client's home layout, existing electrical infrastructure, daily routines, and automation goals. We assess which rooms and circuits are best suited for smart control, identify any wiring or hub placement constraints, and give an honest scoping of what is achievable. For clients outside Siliguri, consultations run remotely over video call with floor plan review.
+
+### Design
+Each design is a written automation blueprint: room-by-room device list, hub placement, scene definitions, automation logic, and a line-item cost estimate broken down by hardware, installation, GST, and consultancy tier. Clients receive this before committing to any installation work.
+
+### Installation
+Our technicians handle all physical installation: mounting switches and relays, running any required cabling, configuring hubs, pairing devices to HomeKit, naming rooms and zones, and setting up initial automations. We do not hand over a half-working system and leave; every installation ends with a live walkthrough and hands-on training session.
+
+### Ongoing Support
+Every Gargoyle client is supported for the life of their system. This includes firmware update guidance, new device additions, automation edits, and remote troubleshooting. We are reachable via WhatsApp and email, with a target response time of under four hours for active issues.
+
 ## Hardware Ecosystem
 
 We install Aqara smart home devices (hubs, switches, relays, sensors, cameras, locks, curtain motors, LED lighting) alongside Apple HomePod, HomePod mini, and Apple TV as HomeKit hubs. All devices are Zigbee/Matter-compatible and work locally without internet dependency.
+
+### Aqara Devices We Install
+
+**Hubs and Controllers**
+- Aqara Hub M2 and M3: primary HomeKit hubs, support Zigbee 3.0, Matter, and local automation
+- Aqara Hub E1: compact, socket-mounted hub for smaller deployments or secondary zones
+
+**Switches and Controls**
+- Aqara Z1 Pro: single and double rocker wall switches with physical buttons, ideal for homes that want tactile control alongside app and Siri control
+- Aqara D1 series: no-neutral wire switches, compatible with a wide range of Indian electrical boxes
+
+**Relays**
+- Aqara T1 single-channel and dual-channel relay modules: wired in-box behind existing switches, preserve original fixtures and switch panels
+
+**Sensors**
+- Motion sensors: PIR-based, used to trigger lights, alerts, and presence-aware automations
+- Door and window contact sensors: entry/exit logging, security alerts, and climate automation triggers
+- Temperature and humidity sensors: environment monitoring for AC and fan automation
+- Water leak sensors: early detection for bathrooms, kitchens, and utility areas
+- Smoke and gas detectors: safety automations and HomeKit alerts
+
+**Cameras**
+- Aqara G3 and G4 series: HomeKit Secure Video cameras with on-device facial recognition and activity zones, compatible with iCloud storage at no extra subscription cost beyond existing iCloud plan
+
+**Locks**
+- Aqara A100 Zigbee smart lock: fingerprint, PIN, NFC, and HomeKit key access
+- Aqara U100: deadbolt-style smart lock with Apple Home Key and auto-lock
+
+**Curtain and Blind Motors**
+- Aqara Curtain Controller E1: rod-type and track-type motors, schedule-based and sensor-triggered operation
+
+**LED Lighting**
+- Aqara Bulb T1: E27 tunable white bulbs, 2200K to 6500K colour temperature range
+- Aqara GU10 LED: spot lighting for recessed and directional fixtures, RGB and tunable white
+
+### Apple Hub Devices
+- Apple HomePod (2nd generation): primary hub, whole-home audio, and home speaker
+- Apple HomePod mini: secondary hub and room speaker, compact footprint
+- Apple TV 4K: hub functionality for clients who prefer a media-first device
+
+All three Apple hub types run HomeKit automations locally. When multiple hubs are present, HomeKit elects a primary automatically.
 
 ## How It Works
 
@@ -25,11 +82,32 @@ We install Aqara smart home devices (hubs, switches, relays, sensors, cameras, l
 3. Install — Professional, meticulous installation by our team
 4. Empower — Comprehensive training and ongoing support
 
+**Step 1: Consult (Free)**
+A Gargoyle specialist reviews your home: floor plan, room count, existing switch and wiring type, internet setup, and Apple devices already in use. We ask about daily routines, household members, and which problems you most want automation to solve. This shapes a realistic, prioritised scope rather than a generic package.
+
+**Step 2: Design (Paid, credited toward installation)**
+We produce a written system design: every device, every room, every automation, and a full cost breakdown. You see exactly what you are buying before any work begins. Designs typically take 3 to 5 business days and include a revision round.
+
+**Step 3: Install**
+Our team arrives on-site with all devices pre-configured and ready to pair. We work room by room, testing each device before moving to the next. Full installations typically take one to two days for a 2BHK or 3BHK. Larger homes or phased installations are scoped and scheduled separately.
+
+**Step 4: Empower**
+Before we leave, we walk every household member through the Home app, Siri commands, key automations, and how to make simple edits. We set up a WhatsApp group for ongoing support and send a written reference guide covering all installed devices and scenes.
+
 ## Lighting Approaches
 
 - Smart Lights: GU10 LED bulbs with holders — maximum customisation, colour temperature and RGB control
 - Smart Switches: Aqara Z1 Pro wall switches — use your own light fixtures, familiar switch operation
 - Smart Relays: Aqara relay modules — retrofit-friendly, preserves existing fixtures and switches
+
+**Choosing the right approach**
+Smart bulbs suit spaces where colour and dimming matter most (living rooms, bedrooms, home theatres). They require E27 or GU10 sockets and work best when the physical switch is not toggled manually, or when a smart switch is added to control power.
+
+Smart switches suit new construction or renovation where replacing the switch plate is straightforward. They work with any existing light fixture and preserve the physical switching habit most households expect.
+
+Smart relays suit renovation-averse clients who want automation without touching fixtures or switch faces. The relay hides inside the existing electrical box and the original switch continues to function as a manual override.
+
+Many Gargoyle installations use all three approaches in different rooms depending on the fixture type, wiring, and the client's preference for tactile control.
 
 ## Location and Service Area
 
@@ -37,6 +115,15 @@ We install Aqara smart home devices (hubs, switches, relays, sensors, cameras, l
 - Local coverage: Siliguri and North Bengal (Darjeeling, Jalpaiguri, Gangtok belt)
 - National coverage: Professional installation services across India
 - Consultancy is pincode-tiered: local Siliguri, regional North Bengal, and rest of India
+
+**Siliguri and North Bengal**
+Our home market. We handle on-site consultations, same-week installations, and in-person follow-up support. We are familiar with the local electrical contractor ecosystem and can coordinate with existing electricians when required.
+
+**Rest of India**
+We travel for installations of a minimum scope (typically 2BHK or larger, or commercial projects). The consultancy and design phases are fully remote. Installation visits are scheduled and scoped in advance; ongoing support is always remote. Clients in metros (Mumbai, Delhi, Bengaluru, Hyderabad, Chennai, Pune) are our most common national bookings.
+
+**Remote-Only Clients**
+For clients in locations where travel is not viable, we offer a remote-assist model: we design the system, source and ship hardware to the client, and guide a local electrician through installation via video call. This is lower cost but requires an electrician who can follow technical instructions.
 
 ## Why HomeKit-Exclusive
 
@@ -46,9 +133,71 @@ We install Aqara smart home devices (hubs, switches, relays, sensors, cameras, l
 - Native Siri voice control across all Apple devices
 - Seamless integration with iPhone, iPad, Mac, Apple Watch, Apple TV, and HomePod
 
+**The privacy case**
+Most smart home platforms route commands and sensor data through their own cloud servers. This means your home's activity log, your presence patterns, and your camera footage sit on a vendor's infrastructure. HomeKit's architecture keeps that data on Apple's encrypted iCloud or on-device entirely. Camera footage processed via HomeKit Secure Video never leaves your iCloud account. Gargoyle designs specifically for this property.
+
+**The reliability case**
+Cloud-dependent automation breaks when the vendor's server is down, when the vendor changes pricing, or when the vendor shuts down. Gargoyle's systems run automations locally on the Aqara hub and Apple hub devices. An internet outage does not disable your lights, locks, or climate. The system degrades gracefully rather than failing completely.
+
+**The India-specific case**
+India's voltage supply is 230V/50Hz and fluctuations are common in many regions. All Aqara devices Gargoyle installs are rated for Indian electrical conditions. We do not source devices intended for 110V markets. We also account for no-neutral wiring, which is prevalent in older Indian construction, and select switch and relay models accordingly.
+
+## Automation Examples
+
+The following examples represent common Gargoyle setups. These are starting points; actual automations are designed around each client's routines.
+
+**Morning routine**
+Bedroom lights fade on at a set time, AC turns off, water heater activates, and the kitchen light turns on as you leave the bedroom (via motion sensor). All triggered from a single "Good Morning" scene or automatically by time and occupancy.
+
+**Security and entry**
+Front door contact sensor triggers a hallway light and sends a notification when opened. Smart lock logs entry by PIN or fingerprint. An away mode arms motion sensors and sends alerts if movement is detected while the home is unoccupied.
+
+**Climate automation**
+Temperature sensors in each room feed automations that adjust AC schedules or fan speeds. When a window is opened, the AC turns off automatically (via contact sensor + relay). AC resumes when the window closes.
+
+**Bedtime**
+A "Good Night" scene turns off all lights, locks the front door, arms cameras, lowers blinds, and sets the bedroom temperature. Activatable from the Home app, Siri, or a bedside Aqara mini switch.
+
+**Energy management**
+Schedules turn off high-draw appliances when the home is empty. A smart power strip on the home entertainment unit cuts standby draw with a single scene. Usage patterns are visible in the Home app.
+
+## Frequently Asked Questions
+
+**Do I need to replace all my light fixtures?**
+No. Smart relays retrofit behind your existing switches without touching fixtures. Smart switches replace only the switch plate. You can automate most fixtures without replacing bulbs or fittings.
+
+**Does it work without internet?**
+Yes. Automations and local control work on the home network without internet. Remote access (controlling from outside your home) requires internet on both the hub and your device. Siri requests made from inside the home work locally.
+
+**Can I add more devices later?**
+Yes. HomeKit and Zigbee are designed for incremental expansion. You can add devices room by room as budget allows. The system design we deliver includes a roadmap for phased additions.
+
+**What if I switch from Android to iPhone?**
+HomeKit is Apple-only. If your household is mixed Android/iPhone, Android users can control devices through Aqara's app directly. Full HomeKit access requires an Apple device.
+
+**What happens if Aqara or Apple discontinues a product?**
+We design systems using Zigbee and Matter protocols, which are vendor-neutral. If Aqara were to exit the market, the devices continue to function locally. New Zigbee or Matter devices from other brands can be added. This is a deliberate architectural choice.
+
+**Do you handle the electrical wiring?**
+We work alongside electricians but do not independently hold an electrical contracting licence. For wiring work, we coordinate with a qualified local electrician. In Siliguri, we have trusted partners we refer regularly.
+
 ## Pricing
 
 Transparent, interactive pricing estimator at gargoyle.in/pricing. Estimates include hardware (Aqara + Apple devices), 18% GST, installation (20% of hardware), and pincode-based consultancy fee. Typical whole-home systems range from ₹3–7 lakh depending on room count and feature selection.
+
+**Cost components**
+- Hardware: Aqara devices, Apple hub devices, accessories. Priced at current market rates with no markup beyond standard retail.
+- GST: 18% on hardware and services, included in all estimates.
+- Installation: 20% of hardware cost. Covers travel, labor, configuration, and training.
+- Consultancy fee: tiered by distance from Siliguri. Local (Siliguri): lowest tier. Regional (North Bengal): mid tier. Rest of India: higher tier, reflecting travel and accommodation costs.
+
+**Indicative ranges (as of mid-2025)**
+- 1BHK, lighting and switches only: ₹80,000 to ₹1,20,000
+- 2BHK, full lighting, climate, and security: ₹2,00,000 to ₹3,50,000
+- 3BHK, whole-home including curtains and cameras: ₹3,50,000 to ₹6,00,000
+- Luxury or larger homes: ₹6,00,000 and above, scoped individually
+
+Prices vary based on device selection, number of circuits, hub count, and any electrical work required. The interactive estimator at gargoyle.in/pricing gives a line-item breakdown before you speak to anyone.
 
 ## Contact
 
@@ -57,6 +206,8 @@ Transparent, interactive pricing estimator at gargoyle.in/pricing. Estimates inc
 - Phone: +91 98765 43210
 - Free consultation available — book at gargoyle.in/contact
 
+Response times: email and WhatsApp queries are typically answered within four business hours. Phone calls are answered during 10am to 7pm IST, Monday through Saturday.
+
 ## Key Differentiators
 
 - Only HomeKit-exclusive professional integrator in Siliguri and North Bengal
@@ -64,3 +215,9 @@ Transparent, interactive pricing estimator at gargoyle.in/pricing. Estimates inc
 - Privacy-first: no data leaves your home network
 - Transparent pricing with item-level breakdowns
 - Lifelong support — we don't disappear after installation
+
+**What makes Gargoyle different from a general AV or smart home installer**
+Most smart home installers in India are brand-agnostic or Alexa/Google-first. They pick devices based on margin, not architecture. Gargoyle is the opposite: we made a deliberate decision to work only within HomeKit, which means we know its constraints and capabilities deeply, we only recommend devices that we have tested ourselves, and our support team does not need to manage support across five different ecosystems.
+
+**What makes Gargoyle different from a DIY HomeKit setup**
+DIY HomeKit is genuinely feasible for technically confident individuals. What Gargoyle adds is design thinking (which devices in which rooms, which automations actually get used), professional installation (clean wiring, correct load calculations, proper hub placement), and ongoing support (firmware updates, troubleshooting, expansions). The Gargoyle premium is for people who want it to work correctly and keep working, without the learning curve.
