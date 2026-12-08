@@ -1,6 +1,6 @@
 /* Every line of copy on the home page, in one place for the founder's review.
    Sources: the design system's component drafts (design-system/components/*), the old home page
-   (src/pages/Home.tsx), public/llm.txt and the Context Graph. Product codes are the catalogue's (Items.csv).
+   (src/pages/Home.tsx), public/llm.txt and the Context Graph. Devices are named by type, never by model, on the home page.
    Lines marked DRAFT are new or rewritten and need the founder's approval before launch. */
 
 export const meta = {
@@ -11,11 +11,10 @@ export const meta = {
 };
 
 export const hero = {
-  // DRAFT (v2): the buyer's outcome in their own words, second person. Options B and C are in the review notes.
-  h1: 'Your house, on your iPhone.', // DRAFT (v2)
-  lead: 'Lights, AC, locks and cameras, in the Home app you already use.', // DRAFT (v2): no new app to learn
-  leadQuiet: 'We design it, fit it and look after it, from Siliguri.', // DRAFT (v2): a local team that comes back
-  button: 'See what it costs', // DRAFT (v2): answers the price question; the estimate section keeps "Estimate your home"
+  // DRAFT (v3): names the category the buyer is searching for, home automation, without naming a device.
+  h1: 'Home automation, done properly.', // DRAFT (v3)
+  lead: 'Lights, AC, curtains, locks and cameras that run themselves.', // DRAFT (v3): the five systems, working on their own
+  leadQuiet: 'We design it, fit it and look after it.', // DRAFT (v3): one team from first visit to support
 };
 
 export const systems = {
@@ -23,26 +22,54 @@ export const systems = {
   lead: 'What we install, and nothing that needs another app.', // DRAFT (new)
   leadQuiet: 'No Alexa, no Google, no third-party cloud.', // DRAFT (new, from the privacy stat below)
   // Titles are the systems; spec rows: DRAFT (design system), checked against the catalogue and public/llm.txt.
+  // codes: what each system is made of, by type (no model names on the home page). DRAFT.
   cards: [
-    { id: 'lighting', n: '01', codes: 'T2 · Z1 Pro', title: 'Lighting', spec: [['Bulbs', 'Tunable white'], ['Switches', '1 to 4 gang'], ['Runs on', 'Time, sun, motion']] },
-    { id: 'shades', n: '02', codes: 'Curtain E1', title: 'Shades', spec: [['Fits', 'Rods and rails'], ['Wiring', 'None'], ['Runs on', 'Schedule, sensor']] },
+    { id: 'lighting', n: '01', codes: 'Bulbs · switches', title: 'Lighting', spec: [['Bulbs', 'Tunable white'], ['Switches', '1 to 4 gang'], ['Runs on', 'Time, sun, motion']] },
+    { id: 'shades', n: '02', codes: 'Curtain motors', title: 'Shades', spec: [['Fits', 'Rods and rails'], ['Wiring', 'None'], ['Runs on', 'Schedule, sensor']] },
     { id: 'climate', n: '03', codes: 'Sensors · relays', title: 'Climate', spec: [['Senses', 'Heat, humidity'], ['Controls', 'AC and fans'], ['Runs on', 'Room by room']] },
-    { id: 'access', n: '04', codes: 'Lock U100', title: 'Access', spec: [['Opens with', 'Home Key, code'], ['Locks', 'Automatically'], ['Doorbell', 'G4 camera']] },
-    { id: 'cameras', n: '05', codes: 'G5 Pro', title: 'Cameras', spec: [['Video', 'HomeKit Secure Video'], ['Stored in', 'Your iCloud plan'], ['Knows', 'People, cars, pets']] },
+    { id: 'access', n: '04', codes: 'Lock · doorbell', title: 'Access', spec: [['Opens with', 'Home Key, code'], ['Locks', 'Automatically'], ['Doorbell', 'With video']] },
+    { id: 'cameras', n: '05', codes: 'Outdoor cameras', title: 'Cameras', spec: [['Video', 'HomeKit Secure Video'], ['Stored in', 'Your iCloud plan'], ['Knows', 'People, cars, pets']] },
   ],
 };
 
 export const rooms = {
   h2: 'What the house does, room by room.', // DRAFT (new)
-  // One moment per room, in the order of a day: arriving, the evening, bedtime, the garden after dark.
-  // Stories: DRAFT (rewritten shorter). Devices: catalogue models.
+  // One moment per room, in the order of a day: arriving, the evening, bedtime, the garden after dark. The house on
+  // the page lives the same day as you scroll: late sun at the door, dusk in the living room, night upstairs.
+  // Stories: DRAFT (rewritten shorter). `when`: DRAFT (new, the moment of the day).
+  // `devices`: what the camera moves in close on, in order, while the chapter is read. Each is named by what it is,
+  // not by its model: `type` is the label pinned to it in the scene and the row beside it; `does` is the one line on
+  // what it does for you. `k` is the scene's anchor for it (ANCHORS in scene/house-scene.js), `also` a second label
+  // in the same close-up. Types and lines: DRAFT (new).
   items: [
-    { n: '01', name: 'Entrance', story: 'Tap your iPhone on the lock and the door opens. After dark, the porch light comes on with it.', spec: [['Lock', 'U100'], ['Doorbell', 'G4, with video']] },
-    { n: '02', name: 'Living room', story: 'Say “Good evening” and every light in the room warms to 2700\u00a0K. The AC settles at 24°.', spec: [['Lights', 'T2, six bulbs'], ['AC', 'Relay and sensor']] },
-    { n: '03', name: 'Bedroom', story: 'The shades open slowly with your alarm. At night, one switch by the bed turns off the house and locks the door.', spec: [['Shades', 'Curtain E1'], ['Switch', 'Z1 Pro, four gang']] },
-    { n: '04', name: 'Garden', story: 'Path lights follow the sun all year. The cameras watch the gate and only tell you about people.', spec: [['Lights', 'T1 relay'], ['Cameras', 'G5 Pro']] },
+    { n: '01', shot: 'entrance', when: 'Arriving home', name: 'Entrance', story: 'Tap your iPhone on the lock and the door opens. After dark, the porch light comes on with it.',
+      devices: [
+        { k: 'cam2', type: 'Security camera', does: 'Watches the porch and records to your iCloud.' },
+        { k: 'bell', type: 'Video doorbell', does: 'See and talk to whoever is at the door, from anywhere.' },
+        { k: 'lock', type: 'Smart lock', does: 'Opens to a tap of your iPhone, a code or your fingerprint. Locks itself.' },
+      ] },
+    { n: '02', shot: 'living', when: 'The evening', name: 'Living room', story: 'Say “Good evening” and every light in the room warms to 2700 K. The AC settles at 24°.',
+      devices: [
+        { k: 'strip', type: 'Smart lights', does: 'Warm and dim in the evening, bright by day, on their own.' },
+        { k: 'switch', type: 'Smart switch', does: 'Works like any switch, and from your iPhone too.' },
+        { k: 'ac', type: 'AC control', does: 'A sensor on the wall reads the room, and the AC follows it.', also: ['t1', 'Temperature sensor'] },
+        { k: 'fp2', type: 'Presence sensor', does: 'Knows someone is in the room, even sitting still.' },
+      ] },
+    { n: '03', shot: 'bedroom', when: 'Bedtime', name: 'Bedroom', story: 'The shades open slowly with your alarm. At night, one switch by the bed turns off the house and locks the door.',
+      devices: [
+        { k: 'bsw', type: 'Bedside switch', does: 'One press turns off every light and locks the door.' },
+        { k: 'e1', type: 'Curtain motor', does: 'Clips onto the rod you have. Opens with your alarm, closes at dusk.' },
+      ] },
+    { n: '04', shot: 'garden', when: 'After dark', name: 'Garden', story: 'Path lights follow the sun all year. The cameras watch the gate and only tell you about people.',
+      devices: [
+        { k: 'path', type: 'Path lights', does: 'On at sunset, off at sunrise, all year.' },
+        { k: 'cams', type: 'Security camera', does: 'Watches the garden and only tells you about people.' },
+      ] },
   ],
 };
+
+/* The rooms named on the cutaway plan in the estimate chapter. DRAFT (new). */
+export const planMarks = [['rLiving', 'Living room'], ['rDining', 'Dining'], ['rKitchen', 'Kitchen'], ['rHall', 'Entrance hall']];
 
 export const estimate = {
   h2: 'Price your house before anyone visits.', // DRAFT (new)

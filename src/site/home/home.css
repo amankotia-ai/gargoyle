@@ -1,87 +1,186 @@
-/* Home page layout on top of the bundle: only placement (columns, gaps) and the two hero details the bundle
-   leaves to the page. Every value is a token. Desktop rules sit above 980px so the bundle's one breakpoint
-   still stacks everything in source order below it. */
+/* Home page: one story around one house (home/Story). The stage sticks to the screen for the whole story and the
+   chapters scroll over it. Every value is a token, except the story's own sky (--sky, painted by the storyline
+   from noon stone to the Night theme's stone) and the wash behind the words (--wash, --veil-o). Desktop rules sit above
+   980px; below it the words move to the foot of the screen and the house to the top. */
 
-/* Hero: the headline, then the line, then the button under it, left-aligned, over the sky. The house stands in
-   front of the headline (z 0, under the scene's 1); the line and button sit above it (z 3), so they always read
-   and always click. */
-.hm-hero__head { position: absolute; left: var(--margin); right: var(--margin); top: var(--space-132); }
-.hm-hero__head > h1 { position: relative; z-index: 0; white-space: nowrap; }
-.hm-hero__lead { position: relative; z-index: var(--z-overlay); display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-28); margin-top: var(--space-28); }
-.hm-hero__lead > p { max-width: 36ch; }
-.no3d .hm-hero__head { position: static; padding-top: var(--space-132); }
-/* The scene dissolves into the page at the top as well as the bottom, so treetops turn to mist behind the
-   words instead of crossing them. One mask, both edges; the bottom keeps the six-stop curve (section 08). */
-.hm-hero .g-hero__scene {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 24%, rgba(0,0,0,.15) 33%, rgba(0,0,0,.6) 40%, #000 46%, #000 81%, rgba(0,0,0,.86) 85%, rgba(0,0,0,.55) 89%, rgba(0,0,0,.2) 93.5%, rgba(0,0,0,.05) 97%, transparent 100%);
-          mask-image: linear-gradient(to bottom, transparent 0, transparent 24%, rgba(0,0,0,.15) 33%, rgba(0,0,0,.6) 40%, #000 46%, #000 81%, rgba(0,0,0,.86) 85%, rgba(0,0,0,.55) 89%, rgba(0,0,0,.2) 93.5%, rgba(0,0,0,.05) 97%, transparent 100%);
+.hm-story { position: relative; --sky: var(--stone); --wash: var(--sky); --veil-o: 0; background: var(--sky); }
+/* The storyline turns the nav dark once the sky does; its words take the dark ink with it */
+.g-nav[data-theme] { color: var(--ink); }
+
+/* ---------- Stage: the house, the wash, the labels ---------- */
+.hm-stage { position: sticky; top: 0; z-index: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--sky); }
+.hm-stage__scene { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity var(--dur-scene); }
+.hm-stage.ready .hm-stage__scene { opacity: 1; }
+/* The wash keeps the words on the sky's own colour wherever they sit over the house */
+.hm-stage__veil {
+  position: absolute; inset: 0; pointer-events: none; opacity: var(--veil-o);
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--wash) 94%, transparent) 0,
+    color-mix(in srgb, var(--wash) 84%, transparent) 28%,
+    color-mix(in srgb, var(--wash) 42%, transparent) 42%,
+    transparent 56%);
 }
+.no3d .hm-stage__scene, .no3d .hm-marks { display: none; }
 
-/* Section heads: the h2 alone, and the mirrored head (lead left, h2 right-aligned) */
-@media (min-width: 981px) {
-  .g-head.hm-solo > :first-child { grid-column: 1 / 9; }
-  .g-head.hm-mirror > :first-child { grid-column: 1 / 5; }
-  .g-head.hm-mirror > :last-child { grid-column: 5 / 13; text-align: right; }
+/* Labels pinned to the house: a chip on the point, the words beside it. Numbered ones (the five systems) show
+   only their number until their system is the one on. */
+.hm-marks { position: absolute; inset: 0; pointer-events: none; color: var(--ink); }
+.hm-mark { position: absolute; left: 0; top: 0; will-change: transform; transition: opacity var(--dur-base); }
+.hm-mark.off { opacity: 0; }
+.hm-mark__pin {
+  position: absolute; left: -15px; top: -15px; display: flex; align-items: center;
+  height: var(--chip); min-width: var(--chip); padding-right: 14px; border-radius: var(--radius-pill);
+  background: var(--ink); color: var(--on-ink); font-weight: 500; white-space: nowrap;
+  transition: background var(--dur-quick), color var(--dur-quick), padding var(--dur-reveal);
 }
+.hm-mark__pin b { width: var(--chip); text-align: center; font-weight: 500; flex: none; }
+.hm-mark__pin i { width: 8px; height: 8px; margin: 0 9px 0 11px; border-radius: var(--radius-round); background: var(--lamp); flex: none; }
+.hm-mark__pin em { font-style: normal; }
+/* Words left of the point, where two labels sit close together */
+.hm-mark--l .hm-mark__pin { left: auto; right: -15px; flex-direction: row-reverse; padding: 0 0 0 14px; }
+.hm-mark--n .hm-mark__pin { padding-right: 0; }
+.hm-mark--n .hm-mark__pin em { max-width: 0; overflow: hidden; transition: max-width var(--dur-reveal) var(--ease-swift), padding var(--dur-reveal); }
+.hm-mark--n.on .hm-mark__pin { padding-right: 14px; background: var(--lamp); color: var(--on-lamp); }
+.hm-mark--n.on .hm-mark__pin em { max-width: 200px; }
+.hm-mark--n .hm-mark__pin::after {
+  content: ''; position: absolute; left: 0; top: 0; width: var(--chip); height: var(--chip); border-radius: var(--radius-round);
+  border: 1px solid var(--ink); animation: g-ping 2.8s infinite; pointer-events: none; opacity: 0;
+}
+.hm-mark--n.on .hm-mark__pin::after { opacity: 1; }
 
-/* Rooms: four ruled rows, words only (the hero holds the page's one house). Number, room, the moment and the
-   devices across the 12 columns; the list opens on a 1px ink rule, rows divide on line. */
-.hm-rooms__list { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
-.hm-rooms__list > li { align-items: baseline; padding: var(--space-28) 0 var(--space-36); }
-.hm-rooms__list > li + li { border-top: 1px solid var(--line); }
-.hm-rooms__n { grid-column: 1 / 2; color: var(--slate); }
-.hm-rooms__list h3 { grid-column: 2 / 5; }
-.hm-rooms__list .g-lead { grid-column: 5 / 10; max-width: 30ch; }
-.hm-rooms__list .g-spec { grid-column: 10 / 13; }
-.hm-rooms__list .g-spec > div:first-child { border-top: 0; padding-top: 0; }
+/* ---------- Chapters ---------- */
+.hm-chapters { position: relative; z-index: 1; margin-top: -100vh; margin-top: -100lvh; }
+.hm-ch {
+  position: relative; display: grid; align-items: center; min-height: 135vh;
+  padding: var(--space-132) var(--margin); color: var(--ink);
+}
+/* Before the storyline runs (the prerendered page, or no script), each chapter stands on its own moment's sky */
+.hm-story:not(.live) .hm-ch { background: var(--ch-sky); }
+.hm-ch__body { width: clamp(360px, 34vw, 540px); }
 
-/* Estimate: what every estimate shows, then the timeline, on the same 3 + 9 split */
-.hm-inc { align-items: start; margin-bottom: var(--space-96); }
-.hm-inc > h3 { grid-column: 1 / 4; }
-.hm-inc > .g-spec { grid-column: 4 / 10; border-bottom: 1px solid var(--line); }
-.hm-inc > .g-spec > div:first-child { border-top-color: var(--ink); }
-.hm-inc > .g-btn { grid-column: 10 / 13; justify-self: end; }
+.hm-ch__h {
+  font-size: clamp(44px, 4.9vw, 80px); font-weight: 500; line-height: .98; letter-spacing: -.045em; text-wrap: balance;
+  margin-bottom: var(--space-28);
+}
+.hm-ch__part { font-size: 15px; font-weight: 500; line-height: 1.4; border-top: 1px solid var(--ink); padding-top: 14px; margin-bottom: var(--space-72); }
+.hm-ch__kicker { display: flex; gap: var(--space-12); color: var(--slate); margin-bottom: var(--space-12); }
+.hm-ch__kicker span { color: var(--ink); }
+.hm-ch__sub { font-size: 15px; font-weight: 500; margin: var(--space-8) 0 var(--space-8); }
+.hm-ch .g-lead { max-width: 30ch; margin-bottom: var(--space-36); }
+.hm-ch .g-spec { max-width: 440px; }
+.hm-ch .g-spec > div:first-child { border-top-color: var(--ink); }
+.hm-ch .g-btn { margin-top: var(--space-36); }
 
-/* Proof: the sentence on 1 to 4, held while the stats scroll past on 5 to 12 */
-.hm-proof__h { grid-column: 1 / 5; align-self: start; position: sticky; top: var(--space-132); max-width: 16ch; }
-.hm-proof .g-stats { grid-column: 5 / 13; }
+/* Hero: the headline centred at the top over the open sky, one line under it, the house low */
+.hm-ch--hero { min-height: 100vh; min-height: 100svh; align-items: start; justify-items: center; padding-top: var(--space-144); text-align: center; overflow-x: clip; }
+.hm-ch--hero .hm-ch__body { width: auto; position: relative; isolation: isolate; }
+/* a haze of the sky behind the words, so they keep their contrast where the treetops rise behind them */
+.hm-ch--hero .hm-ch__body::before {
+  content: ''; position: absolute; z-index: -1; inset: -40px -14% -72px; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--wash) 90%, transparent) 50%, transparent);
+}
+.hm-ch--hero h1 { white-space: nowrap; font-size: clamp(44px, 5.4vw, 84px); }
+.hm-hero__lead { margin-top: var(--space-28); }
+.hm-ch--hero .hm-hero__lead > p { max-width: 46ch; margin: 0 auto; text-wrap: balance; }
 
-/* Journal: posts as text links on rules (tag, title, line) */
-.hm-journal { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+/* Systems: five ruled rows, number, name, the products; the one shown on the house is lit */
+.hm-sys { max-width: 460px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
+.hm-sys li + li { border-top: 1px solid var(--line); }
+.hm-sys a { display: grid; grid-template-columns: var(--chip) 1fr auto; align-items: center; column-gap: var(--space-16); height: 58px; }
+.hm-sys .heading { font-size: 20px; }
+.hm-sys__codes { color: var(--slate); }
+.hm-sys li.on .g-num { background: var(--lamp); color: var(--on-lamp); }
+
+/* Room tours: the chapter runs as long as its close-ups need, and its words hold the middle of the screen while
+   the camera moves from device to device. */
+.hm-ch--tour { align-items: start; min-height: calc(140vh + var(--beats) * 85vh); padding-bottom: var(--space-48); }
+.hm-ch--tour .hm-ch__body { position: sticky; top: max(var(--space-96), calc(50vh - 300px)); }
+.hm-ch--tour .g-lead { margin-bottom: var(--space-28); }
+/* The devices: number, type, what it does. The one in close-up is lit, the rest step back. */
+.hm-dev { max-width: 460px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
+.hm-dev li + li { border-top: 1px solid var(--line); }
+.hm-dev button {
+  display: grid; grid-template-columns: var(--chip) 1fr; column-gap: var(--space-16); row-gap: 2px; align-items: center;
+  width: 100%; padding: 12px 0; text-align: left; color: inherit; font: inherit; background: none; border: 0; cursor: pointer;
+  transition: opacity var(--dur-base);
+}
+.hm-dev__type { font-size: 20px; font-weight: 500; letter-spacing: -.02em; }
+.hm-dev__does { grid-column: 2; color: var(--slate); max-width: 36ch; }
+.hm-dev button.on .g-num { background: var(--lamp); color: var(--on-lamp); }
+.hm-dev:has(.on) button:not(.on) { opacity: .42; }
+.hm-dev button:hover, .hm-dev button:focus-visible { opacity: 1; }
+.hm-dev button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* The estimate closes the story: the chapter runs long enough for the house to turn into its plan, and its words
+   hold the screen while it does */
+.hm-ch--plan { align-items: start; min-height: 230vh; padding-bottom: var(--space-48); }
+.hm-ch--plan .hm-ch__body { position: sticky; top: max(var(--space-96), calc(50vh - 300px)); }
+
+/* How it works: the timeline turned upright beside the plan */
+.hm-rail { max-width: 440px; margin: var(--space-12) 0 0 5px; border-left: 1px solid var(--ink); }
+.hm-rail li { position: relative; display: grid; grid-template-columns: 34px 1fr; column-gap: var(--space-8); row-gap: 4px; padding: 0 0 var(--space-36) var(--space-24); }
+.hm-rail li:last-child { padding-bottom: 0; }
+.hm-rail .dot { position: absolute; left: -6px; top: 6px; width: 11px; height: 11px; border-radius: var(--radius-round); background: var(--sky); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.hm-rail li:last-child .dot { background: var(--lamp); box-shadow: var(--shadow-ring); }
+.hm-rail__n { grid-row: span 2; color: var(--slate); }
+.hm-rail b { font-size: 20px; font-weight: 500; letter-spacing: -.02em; }
+.hm-rail li > span:last-child { color: var(--slate); max-width: 30ch; }
+
+/* Proof: the stat grid, smaller figures, two by two beside the house */
+.hm-ch--proof .hm-ch__body { width: clamp(360px, 44vw, 660px); }
+.hm-stats { row-gap: var(--space-48); }
+.hm-stats .g-val { margin: var(--space-24) 0 var(--space-12); }
+.hm-stats .g-val strong { font-size: clamp(48px, 4.6vw, 76px); }
+.hm-stats .g-val span { font-size: 19px; }
+
+/* Journal: posts as text links on rules (tag, title) */
+.hm-journal { max-width: 480px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
 .hm-journal li + li { border-top: 1px solid var(--line); }
-.hm-journal a { align-items: baseline; padding: var(--space-20) 0 var(--space-28); }
-.hm-journal__tag { grid-column: 1 / 3; color: var(--slate); }
-.hm-journal h3 { grid-column: 3 / 9; max-width: 30ch; }
-.hm-journal p { grid-column: 9 / 13; color: var(--slate); }
-.hm-journal a:hover h3, .hm-journal a:focus-visible h3 { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; }
-.hm-journal__all { margin-top: var(--space-36); }
+.hm-journal a { display: block; padding: 14px 0 20px; }
+.hm-journal__tag { display: block; margin-bottom: 4px; color: var(--slate); }
+.hm-journal h3 { font-size: 20px; }
+.hm-journal a:hover h3, .hm-journal a:focus-visible h3 { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
+.hm-journal__all { margin-top: var(--space-28); }
 
 @media (max-width: 980px) {
-  /* The headline may wrap on a phone */
-  .hm-hero__head { top: var(--space-96); }
-  .hm-hero__head > h1 { white-space: normal; }
+  /* Words at the foot of the screen, the house above them; the wash rises from the bottom */
+  .hm-stage__veil {
+    background: linear-gradient(to top,
+      color-mix(in srgb, var(--wash) 96%, transparent) 0,
+      color-mix(in srgb, var(--wash) 88%, transparent) 36%,
+      color-mix(in srgb, var(--wash) 40%, transparent) 50%,
+      transparent 62%);
+  }
+  .hm-ch { min-height: 125svh; align-items: end; padding: var(--space-96) var(--margin) var(--space-48); }
+  .hm-ch--tour { align-items: end; min-height: calc(125svh + var(--beats) * 75svh); }
+  .hm-ch--tour .hm-ch__body { top: auto; bottom: var(--space-48); }
+  .hm-ch--plan { align-items: end; min-height: 210svh; }
+  .hm-ch--plan .hm-ch__body { top: auto; bottom: var(--space-48); }
+  /* the part title would sit over the close-ups; it stays for screen readers */
+  .hm-ch--tour .hm-ch__part { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; padding: 0; border: 0; }
+  /* on a phone only the device in view says what it does */
+  .hm-dev button { padding: 9px 0; }
+  .hm-dev__type { font-size: 17px; }
+  .hm-dev__does { display: none; font-size: 15px; }
+  .hm-dev button.on .hm-dev__does { display: block; }
+  .hm-ch__body, .hm-ch--proof .hm-ch__body { width: 100%; }
+  .hm-ch__h { font-size: 40px; margin-bottom: var(--space-20); }
+  .hm-ch__part { margin-bottom: var(--space-40); }
+  .hm-ch .g-lead { font-size: 19px; margin-bottom: var(--space-28); }
+  .hm-ch--hero { min-height: 100svh; align-items: start; padding-top: var(--space-96); }
+  .hm-ch--hero h1 { white-space: normal; }
   .hm-hero__lead { margin-top: var(--space-20); }
   .hm-hero__lead > p { font-size: 19px; }
-
-  .g-head.hm-mirror > h2 { order: -1; margin-top: 0; }
-  .g-head.hm-mirror > p { margin-top: var(--space-40); }
-
-  /* Rooms stack: number, room, the moment, then the devices under their own rule */
-  .hm-rooms__n, .hm-rooms__list h3, .hm-rooms__list .g-lead, .hm-rooms__list .g-spec { grid-column: 1 / 13; }
-  .hm-rooms__list h3 { margin: var(--space-8) 0 var(--space-16); }
-  .hm-rooms__list .g-lead { font-size: 19px; }
-  .hm-rooms__list .g-spec { margin-top: var(--space-20); }
-  .hm-rooms__list .g-spec > div:first-child { border-top: 1px solid var(--line); padding-top: 10px; }
-
-  .hm-inc > h3, .hm-inc > .g-spec, .hm-inc > .g-btn { grid-column: 1 / 13; }
-  .hm-inc > .g-spec { margin-top: var(--space-20); }
-  .hm-inc > .g-btn { justify-self: start; margin-top: var(--space-28); }
-  .hm-inc { margin-bottom: var(--space-72); }
-
-  .hm-proof__h, .hm-proof .g-stats { grid-column: 1 / 13; }
-  .hm-proof__h { position: static; }
-  .hm-proof .g-stats { margin-top: var(--space-40); }
-
-  .hm-journal__tag, .hm-journal h3, .hm-journal p { grid-column: 1 / 13; }
-  .hm-journal h3 { margin: var(--space-8) 0; }
+  .hm-stats { grid-template-columns: 1fr 1fr; row-gap: var(--space-28); }
+  .hm-stats .g-val strong { font-size: 44px; }
+  .hm-stats .g-val span { font-size: 15px; }
+  .hm-stats p { font-size: 13px; }
+  .hm-mark__pin { font-size: 13px; }
+}
+@media (max-width: 560px) {
+  .hm-sys__codes { display: none; }
+  /* two by two even on a phone, so the proof stays one screen tall and the house shows above it */
+  .hm-stats { column-gap: var(--space-16); }
+  .hm-stats .g-val strong { font-size: 36px; }
+  .hm-stats .heading { font-size: 17px; }
 }

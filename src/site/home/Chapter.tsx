@@ -1,0 +1,40 @@
+import type { CSSProperties, ReactNode } from 'react';
+import { skyAt, skyCss, type Chapter as ChapterDef } from './storyline';
+
+/* The home page's chapters, top to bottom, and the moment of the day each one is set in (0 noon, 1 night).
+   The camera for each lives in the scene kit (SHOTS in scene/house-scene.js, by the same name). veil is the wash
+   behind the words on the side of the screen they sit on: none over the hero, whose words are centred over the
+   open sky above the house. The estimate closes the story, as the house turns into its own plan. */
+export const CHAPTERS: ChapterDef[] = [
+  { shot: 'hero', time: 0, veil: 0 },
+  { shot: 'systems', time: 0.12, veil: 1 },
+  { shot: 'entrance', time: 0.38, veil: 1 },
+  { shot: 'living', time: 0.62, veil: 1 },
+  { shot: 'bedroom', time: 0.86, veil: 1 },
+  { shot: 'garden', time: 1, veil: 1 },
+  { shot: 'process', time: 1, veil: 1 },
+  { shot: 'proof', time: 1, veil: 1 },
+  { shot: 'journal', time: 1, veil: 1 },
+  { shot: 'plan', time: 1, veil: 1 },
+];
+
+/* One chapter: its words on the theme of its own moment (Night tokens once the sun is down), and, until the
+   storyline takes over the sky, a ground of that moment's colour, so the words read before any script runs.
+   beats: a toured chapter's close-ups. Each adds scroll to the chapter, and its words stay on screen throughout. */
+export default function Chapter({ shot, id, className, beats, children }: {
+  shot: string; id: string; className?: string; beats?: number; children: ReactNode;
+}) {
+  const time = (CHAPTERS.find((c) => c.shot === shot) || CHAPTERS[0]).time;
+  const style = { '--ch-sky': skyCss(skyAt(time)), ...(beats ? { '--beats': beats } : null) } as CSSProperties;
+  return (
+    <section
+      className={`hm-ch hm-ch--${shot}${beats ? ' hm-ch--tour' : ''}${className ? ` ${className}` : ''}`}
+      data-shot={shot}
+      data-theme={time >= 0.5 ? 'dark' : 'light'}
+      style={style}
+      aria-labelledby={id}
+    >
+      <div className="hm-ch__body">{children}</div>
+    </section>
+  );
+}

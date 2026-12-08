@@ -1,24 +1,25 @@
 import { Link } from 'react-router-dom';
-import Head from './Head';
 import { journal as copy } from './content';
+import Chapter from './Chapter';
 
-/* Home step 8 (design-system/01-layout.md): the latest posts as text links, on rules instead of boxes. */
+/* Chapter nine: the camera rises and backs away until the lit house is small in its clearing, and the land around it
+   fades to the night page the plan is drawn on next. The latest posts as text links on rules. */
 export default function Journal() {
   return (
-    <section className="g-section g-section--cream" aria-labelledby="hm-journal">
-      <Head id="hm-journal" h2={copy.h2} lead={copy.lead} />
+    <Chapter shot="journal" id="hm-journal">
+      <h2 className="hm-ch__h" id="hm-journal">{copy.h2}</h2>
+      <p className="g-lead">{copy.lead}</p>
       <ol className="hm-journal">
         {copy.posts.map((p) => (
           <li key={p.slug}>
-            <Link to={`/blog/${p.slug}`} className="g-grid">
+            <Link to={`/blog/${p.slug}`}>
               <span className="hm-journal__tag">{p.tag}</span>
               <h3 className="heading">{p.title}</h3>
-              <p>{p.description}</p>
             </Link>
           </li>
         ))}
       </ol>
       <p className="hm-journal__all"><Link className="g-link" to="/blog">{copy.all}</Link></p>
-    </section>
+    </Chapter>
   );
 }

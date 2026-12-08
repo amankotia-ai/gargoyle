@@ -1,29 +1,28 @@
 import { Link } from 'react-router-dom';
-import Head from './Head';
 import { systems as copy } from './content';
-import { SystemDrawing } from '../design/SystemDrawing';
+import Chapter from './Chapter';
 
-/* design-system/components/SystemCards: five systems in five columns; each line drawing (design/SystemDrawing)
-   acts out its system on hover. Each card leads to its section on /solutions. */
+/* Chapter two: the five systems, with the house stripped to a white model on a bare floor so the systems are the
+   only colour. The list and the numbered labels on the house are the same five; the house shows one system at a
+   time, in turn, and the one you point at (data-k, the scene's device key). Each row leads to /solutions. */
+export const SYSTEM_KEYS: Record<string, string> = { lighting: 'lights', shades: 'shades', climate: 'climate', access: 'door', cameras: 'cams' };
 
 export default function Systems() {
   return (
-    <section className="g-section" aria-labelledby="hm-systems">
-      <Head id="hm-systems" h2={copy.h2} lead={copy.lead} quiet={copy.leadQuiet} />
-      <ol className="g-systems">
+    <Chapter shot="systems" id="hm-systems">
+      <h2 className="hm-ch__h" id="hm-systems">{copy.h2}</h2>
+      <p className="g-lead">{copy.lead} <span>{copy.leadQuiet}</span></p>
+      <ol className="hm-sys">
         {copy.cards.map((c) => (
-          <li key={c.id}>
-            <Link className="g-hoverable" to={`/solutions#${c.id}`}>
-              <div className="g-systems__top"><span>{c.n}</span><span>{c.codes}</span></div>
-              <SystemDrawing id={c.id} />
-              <h3 className="heading">{c.title}</h3>
-              <dl className="g-spec">
-                {c.spec.map(([dt, dd]) => <div key={dt}><dt>{dt}</dt><dd>{dd}</dd></div>)}
-              </dl>
+          <li key={c.id} data-k={SYSTEM_KEYS[c.id]}>
+            <Link to={`/solutions#${c.id}`}>
+              <b className="g-num">{Number(c.n)}</b>
+              <span className="heading">{c.title}</span>
+              <span className="hm-sys__codes">{c.codes}</span>
             </Link>
           </li>
         ))}
       </ol>
-    </section>
+    </Chapter>
   );
 }

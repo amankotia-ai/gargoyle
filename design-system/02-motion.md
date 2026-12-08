@@ -35,6 +35,18 @@ These live in `components/bundle.css` as custom properties (the token file has n
 - **Device states**: 1.5s smoothstep from off to on. Lights fade their emissive and their pool together; shades travel; the front door swings on its pivot; the camera cones and garden pools fade up.
 - **Hotspots** hide (`--dur-base` fade) when their surface faces away (facing < .14) or when their projected point leaves the safe area (24px sides, 96px top, 130px bottom).
 
+## The home page story's motion
+
+The home page is the one place the house stays on screen while the page scrolls (`src/site/home/Story.tsx`, `storyline.ts`, `story()` in the scene kit). The stage sticks to the viewport and the chapters scroll over it; the house is shown once on the page, as one scene.
+
+- **Holds and flights.** Each chapter has a hold: the stretch of scroll while it fills the screen, from its top a tenth of a screen below the top of the window to its bottom a tenth above the bottom. During a hold the camera rests and drifts a few degrees (`drift`), so the words can be read. Between holds the camera flies to the next shot, smoothstepped over the scroll between them. Scroll is smoothed with a 0.1s time constant so wheel steps become one glide; the page itself still scrolls natively (no scroll-jacking).
+- **Shots** live in `SHOTS` in the scene kit, one per chapter, as an orbit (target, azimuth, radius, height, fov) plus a lens shift that puts the house beside the words on a wide screen and above them on a phone. A flight can bend through a point (`via`), which is how the camera passes through the open sliding door into the living room.
+- **Time of day.** Each chapter is set at a moment from noon (0) to night (1): hero 0, systems .12, entrance .38, living room .62, bedroom .86, the rest 1. Sun, sky, ground and window glow follow it in the scene; the page sky (`--sky`) follows it in CSS, ending on the Night stone so the footer follows without a seam. The nav turns dark once the sky does.
+- **Focus.** The surroundings dissolve (`env`) to a studio floor and the house can turn to a white model (`clay`) when the point is the house itself (systems, the plan). The roof lifts away as a cutaway (`cut`) for the plan and the steps, and comes back for proof. On the last chapter the surroundings dissolve across the hold (`fade`) so the house ends on the footer's own ground.
+- **Systems.** In the systems chapter the five systems take turns every 2.8s, each lighting on the house with its label. The turn stops while the pointer or focus is on a system, which then shows instead.
+- **Labels** pinned to the house fade like hotspots (facing < .12, or outside the safe area). Words that would run off the right edge sit left of their point, and a label that would cover an earlier one stays hidden, so on a phone the later ones give way.
+- **The wash** behind the words is the sky's own colour, deepened around dusk so slate text keeps its contrast. It runs from the left on a wide screen and from the bottom on a phone.
+
 ## The decision flow's motion
 
 From the offer reference. Everything here answers the visitor's hand, so it is quicker than the rest of the site.
@@ -49,7 +61,7 @@ From the offer reference. Everything here answers the visitor's hand, so it is q
 
 - The header stays put. Past 40px of scroll it gains the `veil` ground, a 16px backdrop blur and a hairline, so text never sits on the 3D scene unprotected.
 - Sections do not animate in on scroll. Content is simply there. The one exception is the RoomAccordion, which starts auto-advancing when 40% of it is in view.
-- No parallax, no scroll-jacking, no pinned sections.
+- No parallax, no scroll-jacking, no pinned sections, with one exception: the home page story, where the house's stage stays pinned behind the chapters (above). The words themselves never move except by scrolling.
 
 ## Reduced motion
 
@@ -57,5 +69,6 @@ With `prefers-reduced-motion: reduce`:
 - the hero does not autoplay or run the intro; the camera starts at 24°;
 - device states in the 3D scene switch in .3s instead of 1.5s;
 - every CSS transition and animation is off, so drawings, folds, crossfades and zooms change state at once;
-- the accordion does not auto-advance.
+- the accordion does not auto-advance;
+- the home page story does not fly: the camera cuts from one chapter's shot to the next halfway between their holds, there is no intro turn and the systems do not take turns.
 bundle.css and bundle.js already handle the page side; the hero renderer must read the same query.

@@ -86,21 +86,34 @@ function toBG(geo) {
 
 /* ---------- Shaders: the reference programs, GLSL 3 (Three adds the version line) ---------- */
 const PAGE_FN = 'vec3 pageCol(){return uGrade>.5?mix(uPage2,uPage,clamp(gl_FragCoord.y/uResY,0.,1.)):uPage;}';
+/* Gargoyle addition: the cutaway. Inside the plan rectangle uCut.yz (x) by uCutZ.xy (z), everything above the cut
+   height is cut away, so the house opens like an architect's plan. uCut.x is how far the cut has gone (0 closed,
+   1 open at the plan height uCutZ.z) and uCut.w whether it is on. The cut does not drop level: it wipes along the
+   house, its far end trailing by uCutZ.w of the way, so a flat roof or slab peels off end to end instead of
+   vanishing in one frame. At 0 and at 1 the cut is level. */
+const CUT_U = 'uniform vec4 uCut;uniform vec4 uCutZ;';
+const CUT_FN = 'bool inFoot(vec3 p){return p.x>uCut.y&&p.x<uCut.z&&p.z>uCutZ.x&&p.z<uCutZ.y;}'
+  + 'float cutH(vec3 p){float s=clamp((p.x-uCut.y)/(uCut.z-uCut.y),0.,1.),q=clamp(uCut.x*(1.+uCutZ.w)-uCutZ.w*s,0.,1.);return mix(7.25,uCutZ.z,q);}'
+  + 'bool cutAway(vec3 p){return uCut.w>.5&&inFoot(p)&&p.y>cutH(p);}';
 const VS = `in vec3 position;in vec3 normal;in vec3 color;in float aMat;
 uniform mat4 uVP,uM;
 out vec3 vPos;out vec3 vN;out vec3 vCol;out vec3 vLp;out vec3 vLn;out float vMat;
 void main(){vec4 w=uM*vec4(position,1.);vPos=w.xyz;vN=mat3(uM)*normal;vCol=color;vLp=position;vLn=normal;vMat=aMat;gl_Position=uVP*w;}`;
-const VS_D = `in vec3 position;uniform mat4 uVP,uM;void main(){gl_Position=uVP*uM*vec4(position,1.);}`;
-const FS_D = `precision highp float;out vec4 o;void main(){o=vec4(1.);}`;
+const VS_D = `in vec3 position;uniform mat4 uVP,uM;out vec3 vW;void main(){vec4 w=uM*vec4(position,1.);vW=w.xyz;gl_Position=uVP*w;}`;
+const FS_D = `precision highp float;in vec3 vW;${CUT_U}out vec4 o;${CUT_FN}void main(){if(cutAway(vW))discard;o=vec4(1.);}`;
 const FS_MAIN = `precision highp float;precision highp sampler2DShadow;
 in vec3 vPos;in vec3 vN;in vec3 vCol;in vec3 vLp;in vec3 vLn;in float vMat;
 uniform vec3 uCam,uSun,uSunCol,uSkyCol,uGndCol,uPage,uPage2,uFog,uEmitCol;
 uniform mat4 uLVP,uSVP;
 uniform sampler2DShadow uShadow,uOcc;
 uniform sampler2D uGrass,uWood,uAO;
-uniform float uClipY,uExp,uShR,uOccR,uGrade,uResY,uEmit,uAOOn,uCurve;
+uniform float uClipY,uExp,uShR,uOccR,uGrade,uResY,uEmit,uAOOn,uCurve,uBack,uEnv,uClay,uTwo,uDraw;
+uniform vec3 uDrawCol;
 uniform vec2 uRes;
+uniform vec4 uLP[4];uniform vec3 uLC[4],uLB0[4],uLB1[4];
+${CUT_U}
 out vec4 o;
+${CUT_FN}
 const vec2 PD[8]=vec2[8](vec2(-.61,.33),vec2(.12,-.82),vec2(.74,.41),vec2(-.28,-.31),vec2(.35,.9),vec2(-.92,-.24),vec2(.58,-.36),vec2(-.1,.52));
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
@@ -122,11 +135,17 @@ vec3 tone(vec3 c){c=pow(1.-exp(-c*uExp),vec3(1./2.2));return mix(c,c*c*(3.-2.*c)
 ${PAGE_FN}
 void main(){
   if(vPos.y<uClipY)discard;
+  if(cutAway(vPos))discard;
   int m=int(vMat+.5);vec3 PG=pageCol();
   vec3 Ng=normalize(vN),N=Ng,V=normalize(uCam-vPos);
+  /* a thin two-sided surface (curtain fabric) is lit on the side it is seen from */
+  if(uTwo>.5&&dot(N,V)<0.)N=-N;
   float d=length(vPos-uCam);float fg=max(1.-exp(-d*uFog.z),smoothstep(uFog.x,uFog.y,length(vPos.xz)));
-  if(m==7){o=vec4(mix(vCol,PG,fg),1.);return;}
-  if(m==9){o=vec4(mix(mix(vCol,uEmitCol,uEmit),PG,fg),1.);return;}
+  /* poche: where the cut opens a wall or slab, its inside shows as solid ink, as on a drawn plan (and as the
+     drawing's own fill once the house has turned into its drawing) */
+  if(uCut.w>.5&&!gl_FrontFacing&&inFoot(vPos)){o=vec4(mix(mix(vec3(.17,.17,.165),uDrawCol*.92,uDraw),PG,fg),1.);return;}
+  if(m==7){o=vec4(mix(mix(vCol,PG,fg),PG,uDraw),1.);return;}
+  if(m==9){o=vec4(mix(mix(mix(vCol,uEmitCol,uEmit),PG,fg),PG,uDraw),1.);return;}
   float ao=uAOOn>.5?texture(uAO,gl_FragCoord.xy/uRes).r:1.;
   mat2 R=rot2();
   vec3 an=abs(vLn);
@@ -170,6 +189,9 @@ void main(){
     base*=.955+.09*fbm(uv*2.1);
     if(an.y<.5)base*=mix(.8,1.,smoothstep(.14,.85,vPos.y));
   }
+  /* Gargoyle addition: the white model. uClay turns every built surface to one matt clay, so only light and the
+     devices carry colour. */
+  if(uClay>0.&&m!=4)base=mix(base,vec3(.58,.575,.56),uClay);
   vec3 hemi=mix(uGndCol,uSkyCol,N.y*.5+.5);
   vec3 amb=(hemi*(.16+.84*vis)+vec3(1.,.94,.86)*.13*(1.-vis)+uGndCol*max(-N.y,0.)*.35)*ao;
   vec3 c=base*(amb*(m==11?1.35:1.)+uSunCol*ndl*sh*mix(1.,ao,.3));
@@ -178,12 +200,47 @@ void main(){
   else if(m==0)c+=uSunCol*pow(nh,10.)*.018*sh;
   else if(m==1||m==8)c+=uSunCol*pow(nh,24.)*.035*sh;
   else if(m==2)c+=uSunCol*pow(nh,16.)*.02*sh;
+  /* Gargoyle addition: lamps. Up to four warm point lights, each kept inside its room's box so no light leaks
+     through a wall; and uBack, light through fabric from behind (a drawn shade with the lamp on in the room), seen
+     in full from outside and as a soft wash from the room side. */
+  vec3 lp=vec3(0.);
+  for(int i=0;i<4;i++){
+    if(uLC[i].r<.001)continue;
+    if(any(lessThan(vPos,uLB0[i]))||any(greaterThan(vPos,uLB1[i])))continue;
+    vec3 dl=uLP[i].xyz-vPos;float l=length(dl),f=clamp(1.-l/uLP[i].w,0.,1.);
+    lp+=uLC[i]*f*f*(.28+.72*max(dot(N,dl/max(l,1e-3)),0.));
+  }
+  c+=base*lp*mix(1.,ao,.6)+base*uEmitCol*uBack*(dot(Ng,V)>0.?1.:.35);
   o=vec4(mix(tone(c),PG,fg),1.);
+  /* Gargoyle addition: the environment dissolves. With uEnv below 1 the lawn gives way to the page colour, keeping
+     only the shadows, so the house stands on a studio floor (trees and hills fade in their own shaders). */
+  if(m==4&&uEnv<1.){float k=(.45*vis+.55*sh*smoothstep(0.,.2,ndl))*mix(1.,ao,.85);
+    vec3 cat=mix(PG*mix(.74,1.,k),PG,smoothstep(12.,34.,length(vPos.xz)));o.rgb=mix(cat,o.rgb,uEnv);}
+  /* Gargoyle addition: the drawing. With uDraw the light and colour give way to the page itself; the lines come
+     from the post pass (FS_POST), the cut walls from the poche. */
+  o.rgb=mix(o.rgb,PG,uDraw);
+}`;
+/* Gargoyle addition: the poche pass. Where two solids touch (a floor slab on the ceiling slab, a cupboard against
+   a wall) their faces share a plane. Once the cut opens one of them, its inside (drawn as ink) and its neighbour's
+   face land on the same depth and fight pixel by pixel, in stripes and checks. This pass draws only the insides,
+   after everything else, pulled a hair toward the camera, so on a shared plane the ink always wins. */
+const FS_POCHE = `precision highp float;in vec3 vPos;
+uniform vec3 uCam,uPage,uPage2,uFog,uDrawCol;uniform float uGrade,uResY,uClipY,uDraw;
+${CUT_U}
+out vec4 o;
+${CUT_FN}
+${PAGE_FN}
+void main(){
+  if(uCut.w<.5||vPos.y<uClipY||cutAway(vPos)||!inFoot(vPos))discard;
+  float d=length(vPos-uCam);float fg=max(1.-exp(-d*uFog.z),smoothstep(uFog.x,uFog.y,length(vPos.xz)));
+  o=vec4(mix(mix(vec3(.17,.17,.165),uDrawCol*.92,uDraw),pageCol(),fg),1.);
 }`;
 const FS_GLASS = `precision highp float;
 in vec3 vPos;in vec3 vN;in vec3 vCol;in float vMat;
-uniform vec3 uCam,uSun,uPage,uSkyRef,uGR;uniform sampler2D uPano;uniform vec4 uRing;
+uniform vec3 uCam,uSun,uPage,uSkyRef,uGR;uniform sampler2D uPano;uniform vec4 uRing;uniform float uDraw;
+${CUT_U}
 out vec4 o;
+${CUT_FN}
 vec3 env(vec3 R){
   float el=R.y/(length(R.xz)+1e-4);
   if(el<0.)return mix(uGR,uGR*.7,clamp(-el*3.,0.,1.));
@@ -194,16 +251,17 @@ vec3 env(vec3 R){
   return mix(sky,t,smoothstep(.42,.56,v));
 }
 void main(){
+  if(cutAway(vPos))discard;
   vec3 N=normalize(vN),V=normalize(uCam-vPos);if(dot(N,V)<0.)N=-N;
   float F=.09+.91*pow(1.-max(dot(N,V),0.),5.);
   vec3 R=reflect(-V,N);
   float sp=pow(max(dot(R,uSun),0.),900.)*3.;
   float a=vMat;
-  o=vec4(env(R)*F+vCol*a*(1.-F)+vec3(sp),clamp(F+a*(1.-F)+sp,0.,1.));
+  o=vec4(env(R)*F+vCol*a*(1.-F)+vec3(sp),clamp(F+a*(1.-F)+sp,0.,1.))*(1.-uDraw);
 }`;
 const FS_W = `precision highp float;
 in vec3 vPos;
-uniform vec3 uCam,uPage;uniform sampler2D uRefl;uniform vec2 uRes;uniform float uT;
+uniform vec3 uCam,uPage;uniform sampler2D uRefl;uniform vec2 uRes;uniform float uT,uDraw;
 out vec4 o;
 void main(){
   vec3 V=normalize(uCam-vPos);
@@ -211,7 +269,7 @@ void main(){
   vec4 t=texture(uRefl,gl_FragCoord.xy/uRes+r);
   vec3 rc=t.rgb+uPage*(1.-t.a);
   float F=.03+.97*pow(1.-max(V.y,0.),5.);
-  o=vec4(mix(vec3(.10,.125,.115),rc,clamp(F*1.1+.3,0.,1.)),1.);
+  o=vec4(mix(mix(vec3(.10,.125,.115),rc,clamp(F*1.1+.3,0.,1.)),uPage,uDraw),1.);
 }`;
 const VS_B = `in vec3 position;
 uniform mat4 uVP;uniform vec3 uBase,uRight;uniform vec2 uSize;uniform vec4 uUV;
@@ -219,26 +277,28 @@ out vec2 vUV;out vec3 vPos;
 void main(){vec2 aQ=position.xy;vec3 p=uBase+uRight*(aQ.x*uSize.x)+vec3(0.,aQ.y*uSize.y,0.);vPos=p;vUV=vec2(mix(uUV.x,uUV.z,aQ.x+.5),mix(uUV.w,uUV.y,aQ.y));gl_Position=uVP*vec4(p,1.);}`;
 const FS_B = `precision highp float;
 in vec2 vUV;in vec3 vPos;
-uniform sampler2D uTex;uniform vec3 uCam,uPage,uPage2;uniform vec2 uTint;uniform float uClipY,uCut,uK,uFade,uGrade,uResY;
+uniform sampler2D uTex;uniform vec3 uCam,uPage,uPage2;uniform vec2 uTint;uniform float uClipY,uAlphaCut,uK,uFade,uGrade,uResY,uEnv;
+${CUT_U}
 out vec4 o;
 ${PAGE_FN}
+${CUT_FN}
 void main(){
-  if(vPos.y<uClipY)discard;
-  vec4 t=texture(uTex,vUV);if(t.a<uCut)discard;
+  if(vPos.y<uClipY||cutAway(vPos))discard;
+  vec4 t=texture(uTex,vUV);if(t.a<uAlphaCut)discard;
   vec3 c=t.rgb/t.a;c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,uTint.x)*uTint.y;
   c=mix(c,pageCol(),1.-exp(-length(vPos-uCam)*uK));
-  float a=smoothstep(uCut,.8,t.a)*uFade;if(a<.02)discard;
+  float a=smoothstep(uAlphaCut,.8,t.a)*uFade*uEnv;if(a<.02)discard;
   o=vec4(c*a,a);
 }`;
 const VS_R = `in vec3 position;in vec2 uv;uniform mat4 uVP;out vec2 vUV;
 void main(){vUV=uv;gl_Position=uVP*vec4(position,1.);}`;
 const FS_R = `precision highp float;
-in vec2 vUV;uniform sampler2D uPano;uniform vec3 uPage,uPage2,uSkyRef;uniform float uGrade,uResY;out vec4 o;
+in vec2 vUV;uniform sampler2D uPano;uniform vec3 uPage,uPage2,uSkyRef;uniform float uGrade,uResY,uEnv;out vec4 o;
 ${PAGE_FN}
 void main(){
   vec3 PG=pageCol();
   vec3 t=texture(uPano,vUV).rgb*PG/uSkyRef;
-  float a=smoothstep(.4,.54,vUV.y);
+  float a=smoothstep(.4,.54,vUV.y)*uEnv;
   vec3 c=mix(t,PG,.3+.7*smoothstep(.82,1.,vUV.y));
   o=vec4(c*a,a);
 }`;
@@ -274,13 +334,71 @@ void main(){float z0=lz(vUV),s=0.,w=0.;
   for(int j=0;j<4;j++)for(int i=0;i<4;i++){vec2 uv=vUV+(vec2(i,j)-1.5)*uTexel;float wt=exp(-abs(lz(uv)-z0)*6./max(.4,-z0*.04));s+=texture(uAOT,uv).r*wt;w+=wt;}
   float a=s/max(w,1e-4);o=vec4(a,a,a,1.);}`;
 
-/* Gargoyle addition: additive lamp light (room glow, light pools, camera view cones) */
+/* Gargoyle addition: the close-up lens. In a product close-up the scene is drawn off screen, then gathered
+   through a disc whose size follows each pixel's distance from the focus (from the depth prepass), so the product
+   is sharp and the room behind it falls soft, as in a product photograph. A blurred near pixel may spread over a
+   sharp far one, never the other way, so edges stay clean. A light vignette draws the eye in.
+   It also inks the plan's lines (uDraw): seen from straight above, wherever a pixel stands higher than the one
+   beside it (a worktop over the floor, a bed, a step, a sill) there is an edge, inked on the higher side, uLW
+   pixels wide (about one and a quarter CSS pixels, whatever the screen's density). On a phone the lines stop above
+   the words (uMask, the words' top as a share of the height from the bottom), so a heading never sits on a drawing. */
+const FS_POST = `precision highp float;
+in vec2 vUV;uniform sampler2D uCol,uDepth;uniform mat4 uInvP;uniform vec2 uTexel;uniform float uFocus,uAmt,uMax,uVig,uDraw,uLW,uMask;uniform vec3 uLine;out vec4 o;
+float lz(vec2 uv){float d=texture(uDepth,uv).r;if(d>=.99999)return 1e4;vec4 p=uInvP*vec4(uv*2.-1.,d*2.-1.,1.);return -p.z/p.w;}
+float coc(float z){return clamp(abs(z-uFocus)/max(z,1e-3)*1.6,0.,1.)*uMax*uAmt;}
+void main(){
+  float z0=lz(vUV),c0=coc(z0),R=uMax*uAmt;
+  vec4 acc=texture(uCol,vUV);float w=1.;
+  if(R>.5){
+    float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;
+    for(int i=0;i<32;i++){
+      float r=sqrt((float(i)+.5)/32.)*R,a=float(i)*2.39996+j;vec2 uv=vUV+vec2(cos(a),sin(a))*r*uTexel;
+      float zs=lz(uv),cs=coc(zs),e=zs>z0?min(cs,c0):cs,wt=clamp(e-r+1.,0.,1.);
+      acc+=texture(uCol,uv)*wt;w+=wt;
+    }
+  }
+  o=acc/w;vec2 q=vUV-.5;o.rgb*=1.-uVig*smoothstep(.1,.5,dot(q,q));
+  if(uDraw>0.){vec2 t=uTexel*uLW;
+    float n=max(max(lz(vUV+vec2(t.x,0.)),lz(vUV-vec2(t.x,0.))),max(lz(vUV+vec2(0.,t.y)),lz(vUV-vec2(0.,t.y))));
+    float mk=uMask>0.?smoothstep(uMask,uMask+.035,vUV.y):1.;
+    o.rgb=mix(o.rgb,uLine,smoothstep(.025,.06,n-z0)*uDraw*.85*mk);}
+}`;
+
+/* Gargoyle addition: additive lamp light (room glow, light pools, camera view cones, the air from the AC).
+   uFlow > 0 runs soft bands outward from the bright end, for moving air. uSide (a normal, w = 1) shows it from one
+   side only: a lit window glows to the street, not into the room it lights. */
 const FS_GLOW = `precision highp float;
 in vec3 vPos;in vec3 vCol;
-uniform vec3 uC,uS,uEmitCol,uFog;uniform float uEmit,uGain;
+uniform vec3 uC,uS,uEmitCol,uFog,uCam;uniform float uEmit,uGain,uFlow,uT,uRim,uDraw;uniform vec4 uSide;
+${CUT_U}
 out vec4 o;
-void main(){float f=vCol.r*(1.-smoothstep(0.,1.,length((vPos-uC)*uS)));f*=f;
-  float fg=smoothstep(uFog.x,uFog.y,length(vPos.xz));vec3 c=uEmitCol*f*uEmit*uGain*(1.-fg);o=vec4(c,max(c.r,max(c.g,c.b)));}`;
+${CUT_FN}
+void main(){if(cutAway(vPos))discard;if(uSide.w>.5&&dot(uSide.xyz,uCam-vPos)<0.)discard;float r=vCol.r,f=r*(1.-smoothstep(0.,1.,length((vPos-uC)*uS)));f*=f;
+  f*=1.-uFlow*(.5+.5*sin(r*19.+uT*3.2));
+  if(uRim>0.){float c=abs(dot(normalize(cross(dFdx(vPos),dFdy(vPos))),normalize(uCam-vPos)));f*=mix(1.,c*c,uRim);}
+  float fg=smoothstep(uFog.x,uFog.y,length(vPos.xz));vec3 c=uEmitCol*f*uEmit*uGain*(1.-fg)*(1.-uDraw);o=vec4(c,max(c.r,max(c.g,c.b)));}`;
+/* Gargoyle addition: the presence sensor's map of the floor, drawn the way its app draws a room. A fan of half-metre
+   cells on the floor in front of the sensor (uFan: sensor x, z, facing angle, half-angle), swept out from it as it
+   starts (uGrid: range, cell, sweep 0 to 1, zone fill); the cell a person stands in lights with a glow round them
+   (uTgt: x, z, shown); a zone (uZone: x0, z0, x1, z1, the sofa) is outlined and fills while they are in it. */
+const FS_GRID = `precision highp float;
+in vec3 vPos;
+uniform vec3 uEmitCol;uniform float uEmit,uGain,uDraw;uniform vec4 uFan,uGrid,uTgt,uZone;
+${CUT_U}
+out vec4 o;
+${CUT_FN}
+float ln(float d,float w){return 1.-smoothstep(w,w+fwidth(d)*1.5,abs(d));}
+void main(){if(cutAway(vPos))discard;
+  vec2 p=vPos.xz,d=p-uFan.xy;float r=length(d),a=atan(d.y,d.x)-uFan.z;a=mod(a+3.1415927,6.2831853)-3.1415927;
+  float R=uGrid.x,rev=uGrid.z*R*1.08,fan=(1.-smoothstep(uFan.w-.02,uFan.w,abs(a)))*(1.-smoothstep(R-.03,R,r));
+  float shown=fan*(1.-smoothstep(rev-.3,rev,r));if(shown<.001)discard;
+  vec2 f=abs(fract(p/uGrid.y+.5)-.5)*uGrid.y;float grid=max(ln(f.x,.006),ln(f.y,.006))*(1.-.6*r/R);
+  float edge=max(ln(r*sin(max(uFan.w-abs(a),0.)),.01),ln(R-r-.03,.01)),ring=1.-smoothstep(0.,.22,abs(r-rev));
+  vec2 c0=floor(p/uGrid.y),ct=floor(uTgt.xy/uGrid.y);float cell=step(abs(c0.x-ct.x)+abs(c0.y-ct.y),.5),halo=1.-smoothstep(0.,.7,length(p-uTgt.xy));
+  vec2 zq=max(uZone.xy-p,p-uZone.zw);float zd=max(zq.x,zq.y),zone=ln(zd,.012),zin=step(zd,0.);
+  const vec3 LAMP=vec3(1.,.74,.32);
+  vec3 c=uEmitCol*(grid*.42+edge*.8+ring*.9)*shown+LAMP*((cell*.55+halo*halo*.6)*uTgt.z+zone*.7+zin*uGrid.w*.22)*shown;
+  c*=uEmit*uGain*(1.-uDraw);o=vec4(c,max(c.r,max(c.g,c.b)));}`;
 
 /* ---------- Textures, painted in code (section 07 lists the reference's sizes and colours) ---------- */
 const SPRITE = { birch: { sat: .88, gain: 1.02 }, broad: { sat: .86, gain: 1 }, spruce: { sat: .8, gain: .96 }, clump: { sat: .86, gain: 1.04 }, bush: { sat: .86, gain: .96 } };
@@ -323,6 +441,15 @@ function depthRT(size) {
   dt.minFilter = dt.magFilter = THREE.LinearFilter; dt.compareFunction = THREE.LessEqualCompare;
   return new THREE.WebGLRenderTarget(size, size, { depthTexture: dt, depthBuffer: true });
 }
+/* Time-of-day stops for Engine.setSky: sun direction and colour, sky and ground light, the ground seen in glass,
+   tree brightness and how strongly lamps glow against the dark. */
+const SKY = [
+  { k: 0, dir: [-.5, .6, .6], sun: [1.75, 1.66, 1.5], sky: [.75, .79, .85], gnd: [.42, .42, .38], gr: [.4, .44, .34], tree: 1, glow: 1 },
+  { k: .38, dir: [-.8, .3, .5], sun: [1.9, 1.36, .84], sky: [.66, .64, .7], gnd: [.4, .36, .31], gr: [.38, .36, .3], tree: .92, glow: 1.12 },
+  { k: .62, dir: [-.86, .13, .42], sun: [.52, .31, .27], sky: [.3, .3, .4], gnd: [.13, .12, .12], gr: [.14, .14, .14], tree: .5, glow: 1.45 },
+  { k: .86, dir: [.42, .72, .45], sun: [.18, .21, .32], sky: [.14, .17, .25], gnd: [.06, .06, .06], gr: [.07, .08, .07], tree: .34, glow: 1.65 },
+  { k: 1, dir: [.42, .72, .45], sun: [.16, .19, .3], sky: [.12, .15, .23], gnd: [.05, .05, .05], gr: [.06, .07, .06], tree: .3, glow: 1.7 }
+];
 const PREMUL = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation };
 const ADD = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, depthWrite: false };
 const LAMP = [1, .831, .604], GLOW = [1, .78, .5];
@@ -357,48 +484,67 @@ export class Engine {
       uShR: v(.035 / (2 * this.ext)), uOccR: v(Math.min(.9, this.ext * .035) / (2 * this.ext)),
       uSkyRef: v(P.skyRef), uGR: v([.4, .44, .34]), uPano: v(this.tx.pano), uRing: v([0, 0, 1, 0]),
       uRefl: v(null), uRes: v([1, 1]), uT: v(0), uRight: v([1, 0, 0]), uK: v(o.treeK || .005),
-      uAO: v(null), uAOOn: v(0), uCurve: v(o.curve != null ? o.curve : .18)
+      uAO: v(null), uAOOn: v(0), uCurve: v(o.curve != null ? o.curve : .18),
+      uBack: v(0), uTwo: v(0), uEnv: v(1), uClay: v(0), uDraw: v(0), uDrawCol: v([.8, .79, .75]), uFlow: v(0), uCut: v([0, -9.75, 8.1, 0]), uCutZ: v([-4.6, 5.7, 3.02, .8]),
+      uLP: v(new Float32Array(16)), uLC: v(new Float32Array(12)), uLB0: v(new Float32Array(12)), uLB1: v(new Float32Array(12))
     };
-    this.night = false; this.time = 0; this.trees = []; this.water = null; this.glows = [];
+    this.night = false; this.time = 0; this.trees = []; this.water = null; this.glows = []; this.fog0 = this.U.uFog.value.slice();
     this.sMain = new THREE.Scene(); this.sRefl = new THREE.Scene(); this.sOcc = new THREE.Scene(); this.sShadow = new THREE.Scene();
     const grp = s => { const g = new THREE.Group(); s.add(g); return g; };
     this.g = { ring: grp(this.sMain), world: grp(this.sMain), water: grp(this.sMain), trees: grp(this.sMain), glow: grp(this.sMain), glass: grp(this.sMain),
-      ringR: grp(this.sRefl), worldR: grp(this.sRefl), treesR: grp(this.sRefl), occ: grp(this.sOcc), worldD: grp(this.sShadow), treesD: grp(this.sShadow) };
-    this.mDepth = this.mat(VS_D, FS_D, { uVP: this.U.uVP, uM: v(M4.ident()) }, this.depthOpts());
+      ringR: grp(this.sRefl), worldR: grp(this.sRefl), treesR: grp(this.sRefl), occ: grp(this.sOcc), worldD: grp(this.sShadow), treesD: grp(this.sShadow), poche: grp(this.sMain) };
+    this.g.poche.visible = false;
+    this.mPoche = this.pocheMat({ value: M4.ident() });
+    this.mDepth = this.mat(VS_D, FS_D, { uVP: this.U.uVP, uM: v(M4.ident()), uCut: this.U.uCut, uCutZ: this.U.uCutZ }, this.depthOpts());
     this.sQuad = new THREE.Scene(); const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
     this.quadMesh = new THREE.Mesh(tri); this.quadMesh.frustumCulled = false; this.sQuad.add(this.quadMesh);
     this.AOU = { uDepth: v(null), uAOT: v(null), uInvP: v(M4.ident()), uTexel: v([1, 1]), uRad: v(.6), uInt: v(.9), uPS: v(1) };
     this.mSAO = this.mat(VS_Q, FS_SAO, this.AOU, { depthTest: false, depthWrite: false }); this.mBlur = this.mat(VS_Q, FS_BLUR, this.AOU, { depthTest: false, depthWrite: false });
+    this.PU = { uCol: v(null), uDepth: v(null), uInvP: v(M4.ident()), uTexel: v([1, 1]), uFocus: v(10), uAmt: v(0), uMax: v(10), uVig: v(0), uDraw: this.U.uDraw, uLine: this.U.uDrawCol, uLW: v(1), uMask: v(0) };
+    this.mPost = this.mat(VS_Q, FS_POST, this.PU, { depthTest: false, depthWrite: false, blending: THREE.NoBlending }); this.postRT = null;
     this.shadowDirty = this.occDirty = true;
     this.resize();
   }
   mat(vs, fs, uniforms, opts) { return new THREE.RawShaderMaterial(Object.assign({ vertexShader: vs, fragmentShader: fs, uniforms, glslVersion: THREE.GLSL3, side: THREE.DoubleSide }, opts || {})); }
+  pocheMat(uM) {
+    const U = this.U;
+    return this.mat(VS, FS_POCHE, { uVP: U.uVP, uM, uCam: U.uCam, uPage: U.uPage, uPage2: U.uPage2, uFog: U.uFog, uGrade: U.uGrade, uResY: U.uResY, uClipY: U.uClipY, uCut: U.uCut, uCutZ: U.uCutZ, uDraw: U.uDraw, uDrawCol: U.uDrawCol },
+      { side: THREE.BackSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -4 });
+  }
+  addPoche(bg, mat) { this.add(this.g.poche, bg, mat).renderOrder = 1; }
   depthOpts() { return { colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 3 }; }
   mainU(extra) { return Object.assign({}, this.U, { uM: { value: M4.ident() }, uEmit: { value: 0 }, uEmitCol: { value: LAMP } }, extra || {}); }
   add(parent, bg, mat) { const m = new THREE.Mesh(bg, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; parent.add(m); return m; }
   addStatic(geo) {
     if (!geo.a.length) return; const bg = toBG(geo); if (!this.mMain) this.mMain = this.mat(VS, FS_MAIN, this.mainU());
-    this.add(this.g.world, bg, this.mMain); this.add(this.g.worldR, bg, this.mMain); this.add(this.g.occ, bg, this.mDepth); this.add(this.g.worldD, bg, this.mDepth);
+    this.add(this.g.world, bg, this.mMain); this.add(this.g.worldR, bg, this.mMain); this.add(this.g.occ, bg, this.mDepth); this.add(this.g.worldD, bg, this.mDepth); this.addPoche(bg, this.mPoche);
   }
   addGlass(geo) { if (!geo.a.length) return; this.add(this.g.glass, toBG(geo), this.mat(VS, FS_GLASS, this.mainU(), Object.assign({ depthWrite: false }, PREMUL))); }
   addDyn(g, gg, extra) {
     const uM = { value: M4.ident() }, u = this.mainU(Object.assign({ uM }, extra || {}));
-    if (g && g.a.length) { const bg = toBG(g), mm = this.mat(VS, FS_MAIN, u); this.add(this.g.world, bg, mm); this.add(this.g.worldR, bg, mm); this.add(this.g.worldD, bg, this.mat(VS_D, FS_D, { uVP: this.U.uVP, uM }, this.depthOpts())); }
+    if (g && g.a.length) { const bg = toBG(g), mm = this.mat(VS, FS_MAIN, u); this.add(this.g.world, bg, mm); this.add(this.g.worldR, bg, mm); this.add(this.g.worldD, bg, this.mat(VS_D, FS_D, { uVP: this.U.uVP, uM, uCut: this.U.uCut, uCutZ: this.U.uCutZ }, this.depthOpts())); this.addPoche(bg, this.pocheMat(uM)); }
     if (gg && gg.a.length) this.add(this.g.glass, toBG(gg), this.mat(VS, FS_GLASS, u, Object.assign({ depthWrite: false }, PREMUL)));
     const e = this; return { uM, set model(m) { uM.value = m; e.shadowDirty = true; } };
   }
   addGlow(geo, q) {
-    const u = { uVP: this.U.uVP, uM: { value: M4.ident() }, uFog: this.U.uFog, uC: { value: q.c || [0, 0, 0] }, uS: { value: q.s || [0, 0, 0] }, uEmit: { value: 0 }, uEmitCol: { value: GLOW }, uGain: { value: q.gain || 1 } };
+    const u = { uVP: this.U.uVP, uM: { value: M4.ident() }, uFog: this.U.uFog, uC: { value: q.c || [0, 0, 0] }, uS: { value: q.s || [0, 0, 0] }, uEmit: { value: 0 }, uEmitCol: { value: q.col || GLOW }, uGain: { value: q.gain || 1 },
+      uFlow: { value: q.flow || 0 }, uRim: { value: q.rim || 0 }, uSide: { value: q.side ? [...q.side, 1] : [0, 0, 0, 0] }, uCam: this.U.uCam, uT: this.U.uT, uCut: this.U.uCut, uCutZ: this.U.uCutZ, uDraw: this.U.uDraw };
     this.add(this.g.glow, toBG(geo), this.mat(VS, FS_GLOW, u, ADD)); this.glows.push({ u, gain: q.gain || 1 }); return u;
+  }
+  /* Gargoyle addition: a floor map (FS_GRID) on a quad, lit like the glows */
+  addGrid(geo, q) {
+    const u = { uVP: this.U.uVP, uM: { value: M4.ident() }, uEmit: { value: 0 }, uEmitCol: { value: q.col }, uGain: { value: q.gain || 1 },
+      uFan: { value: q.fan }, uGrid: { value: [q.range, q.cell, 0, 0] }, uTgt: { value: [0, 0, 0, 0] }, uZone: { value: q.zone }, uCut: this.U.uCut, uCutZ: this.U.uCutZ, uDraw: this.U.uDraw };
+    this.add(this.g.glow, toBG(geo), this.mat(VS, FS_GRID, u, ADD)); this.glows.push({ u, gain: q.gain || 1 }); return u;
   }
   setWater(geo, y) { this.add(this.g.water, toBG(geo), this.mat(VS, FS_W, this.mainU())); this.water = { y }; this.mkRefl(); }
   addTree(t) {
-    const U = this.U, s = t.s, base = { uVP: U.uVP, uRight: U.uRight, uCam: U.uCam, uPage: U.uPage, uPage2: U.uPage2, uGrade: U.uGrade, uResY: U.uResY, uClipY: U.uClipY, uK: U.uK,
+    const U = this.U, s = t.s, base = { uVP: U.uVP, uRight: U.uRight, uCam: U.uCam, uPage: U.uPage, uPage2: U.uPage2, uGrade: U.uGrade, uResY: U.uResY, uClipY: U.uClipY, uK: U.uK, uEnv: U.uEnv, uCut: U.uCut, uCutZ: U.uCutZ,
       uTex: { value: s.t }, uBase: { value: [t.x, t.y, t.z] }, uSize: { value: [t.w, t.h] }, uUV: { value: t.uv } };
     if (!this.quad) { this.quad = new THREE.BufferGeometry(); this.quad.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 0, 0, .5, 1, 0, -.5, 1, 0]), 3)); }
-    const mm = this.mat(VS_B, FS_B, Object.assign({ uTint: { value: [t.sat, t.gain] }, uCut: { value: .3 }, uFade: { value: 1 } }, base), PREMUL);
+    const mm = this.mat(VS_B, FS_B, Object.assign({ uTint: { value: [t.sat, t.gain] }, uAlphaCut: { value: .3 }, uFade: { value: 1 } }, base), PREMUL);
     t.mat = mm; t.mesh = this.add(this.g.trees, this.quad, mm); t.meshR = this.add(this.g.treesR, this.quad, mm);
-    if (t.cast) this.add(this.g.treesD, this.quad, this.mat(VS_B, FS_B, Object.assign({ uTint: { value: [1, 1] }, uCut: { value: .5 }, uFade: { value: 1 } }, base), this.depthOpts()));
+    if (t.cast) this.add(this.g.treesD, this.quad, this.mat(VS_B, FS_B, Object.assign({ uTint: { value: [1, 1] }, uAlphaCut: { value: .5 }, uFade: { value: 1 } }, base), this.depthOpts()));
     this.trees.push(t);
   }
   setRing(rad, y0, h, copies) {
@@ -409,12 +555,12 @@ export class Engine {
       p(t0, y0, u0, 1); p(t1, y0, u1, 1); p(t1, y0 + h, u1, 0); p(t0, y0, u0, 1); p(t1, y0 + h, u1, 0); p(t0, y0 + h, u0, 0);
     }
     const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(a), 3)); bg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs), 2));
-    const U = this.U, mm = this.mat(VS_R, FS_R, { uVP: U.uVP, uPano: U.uPano, uPage: U.uPage, uPage2: U.uPage2, uGrade: U.uGrade, uResY: U.uResY, uSkyRef: U.uSkyRef }, Object.assign({ depthTest: false, depthWrite: false }, PREMUL));
+    const U = this.U, mm = this.mat(VS_R, FS_R, { uVP: U.uVP, uPano: U.uPano, uPage: U.uPage, uPage2: U.uPage2, uGrade: U.uGrade, uResY: U.uResY, uSkyRef: U.uSkyRef, uEnv: U.uEnv }, Object.assign({ depthTest: false, depthWrite: false }, PREMUL));
     this.add(this.g.ring, bg, mm); this.add(this.g.ringR, bg, mm); U.uRing.value = [rad, y0, h, copies];
   }
   reset() {
-    for (const k of ['world', 'water', 'trees', 'glow', 'glass', 'worldR', 'treesR', 'occ', 'worldD', 'treesD']) {
-      const g = this.g[k]; while (g.children.length) { const m = g.children.pop(); if (m.geometry !== this.quad) m.geometry.dispose(); if (m.material !== this.mDepth && m.material !== this.mMain) m.material.dispose(); }
+    for (const k of ['world', 'water', 'trees', 'glow', 'glass', 'worldR', 'treesR', 'occ', 'worldD', 'treesD', 'poche']) {
+      const g = this.g[k]; while (g.children.length) { const m = g.children.pop(); if (m.geometry !== this.quad) m.geometry.dispose(); if (m.material !== this.mDepth && m.material !== this.mMain && m.material !== this.mPoche) m.material.dispose(); }
     }
     this.trees = []; this.glows = []; this.water = null; this.shadowDirty = this.occDirty = true;
   }
@@ -425,6 +571,33 @@ export class Engine {
     U.uGR.value = on ? [.06, .07, .06] : [.4, .44, .34];
     for (const t of this.trees) t.mat.uniforms.uTint.value = [t.sat, t.gain * (on ? .3 : 1)];
     for (const g of this.glows) g.u.uGain.value = g.gain * (on ? 1.7 : 1);
+  }
+  /* Gargoyle addition: time of day as one number, 0 at noon to 1 at night, through golden hour and dusk. The sun
+     sinks and warms, then the moon takes over from the other side; the shadow map follows whenever it moves. */
+  setSky(k) {
+    k = clamp(k, 0, 1); if (k === this.skyK) return; this.skyK = k;
+    let i = 0; while (i < SKY.length - 2 && k > SKY[i + 1].k) i++;
+    const a = SKY[i], b = SKY[i + 1], t = clamp((k - a.k) / (b.k - a.k), 0, 1), L = (x, y) => x.map((v, j) => v + (y[j] - v) * t);
+    const U = this.U; U.uSunCol.value = L(a.sun, b.sun); U.uSkyCol.value = L(a.sky, b.sky); U.uGndCol.value = L(a.gnd, b.gnd); U.uGR.value = L(a.gr, b.gr);
+    const tree = a.tree + (b.tree - a.tree) * t, glow = a.glow + (b.glow - a.glow) * t;
+    this.sun = norm(L(a.dir, b.dir)); U.uSun.value = this.sun; this.night = k > .5;
+    for (const tr of this.trees) tr.mat.uniforms.uTint.value = [tr.sat, tr.gain * tree];
+    for (const g of this.glows) g.u.uGain.value = g.gain * glow;
+    this.shadowDirty = true;
+  }
+  /* Gargoyle addition: the cutaway height (anything at or above 7.2 is off; rest, the plan height it opens to) and
+     the environment dissolve. The height becomes the wipe's progress, 0 to 1. */
+  setCut(y, rest = 3.02) {
+    const k = Math.min(1, Math.max(0, (7.2 - y) / (7.2 - rest))), on = k > 0, U = this.U;
+    if (k === U.uCut.value[0] && rest === U.uCutZ.value[2]) return;
+    U.uCut.value = [k, -9.75, 8.1, on ? 1 : 0]; U.uCutZ.value = [-4.6, 5.7, rest, .8]; this.g.poche.visible = on; this.shadowDirty = this.occDirty = true;
+  }
+  setEnv(env, clay) {
+    const U = this.U; if (env !== U.uEnv.value) { U.uEnv.value = env; this.shadowDirty = true; } U.uClay.value = clay || 0;
+  }
+  /* A lamp in slot i: position and reach, colour times intensity, and the room box it may light. */
+  setLamp(i, p, c, b0, b1) {
+    const U = this.U; U.uLP.value.set(p, i * 4); U.uLC.value.set(c, i * 3); U.uLB0.value.set(b0, i * 3); U.uLB1.value.set(b1, i * 3);
   }
   mkAO() {
     for (const k of ['aoD', 'ao1', 'ao2']) if (this[k]) this[k].dispose();
@@ -460,6 +633,8 @@ export class Engine {
   }
   render(cam) { this.lastView = cam;
     const r = this.r, U = this.U, W = this.cv.width, H = this.cv.height, e = this.ext, c = this.center, s = this.sun;
+    /* Gargoyle addition: the drawing (cam.draw, 0 to 1), and fog kept as it was before a camera backs far away (fogK) */
+    U.uDraw.value = cam.draw || 0; U.uFog.value = [this.fog0[0], this.fog0[1], this.fog0[2] * (cam.fogK != null ? cam.fogK : 1)];
     U.uLVP.value = M4.mul(M4.ortho(-e, e, -e, e, 20, 170), M4.look([c[0] + s[0] * 90, c[1] + s[1] * 90, c[2] + s[2] * 90], c, [0, 1, 0]));
     U.uSVP.value = M4.mul(M4.ortho(-e, e, -e, e, 1, 80), M4.look([c[0], 70, c[2]], [c[0], 0, c[2]], [0, 0, -1]));
     if (this.occDirty) { U.uVP.value = U.uSVP.value; r.setRenderTarget(this.occRT); r.render(this.sOcc, this.cam3); this.occDirty = false; }
@@ -467,7 +642,7 @@ export class Engine {
       const l = Math.hypot(s[0], s[2]) || 1; U.uVP.value = U.uLVP.value; U.uRight.value = [s[2] / l, 0, -s[0] / l]; U.uCam.value = [0, 0, 0]; U.uClipY.value = -1e4;
       r.setRenderTarget(this.shRT); r.render(this.sShadow, this.cam3); this.shadowDirty = false;
     }
-    const view = M4.look(cam.eye, cam.tgt, [0, 1, 0]); let proj = M4.persp(cam.fov, W / H, .4, 700);
+    const view = M4.look(cam.eye, cam.tgt, [0, 1, 0]); let proj = M4.persp(cam.fov, W / H, cam.near || .4, Math.max(700, cam.far || 0));
     const sh = M4.ident(); sh[12] = cam.sx || 0; sh[13] = cam.sy || 0; proj = M4.mul(sh, proj);
     this.vp = M4.mul(proj, view); this.eye = cam.eye; this.W = this.cv.clientWidth || W; this.H = this.cv.clientHeight || H;
     const fx = cam.tgt[0] - cam.eye[0], fz = cam.tgt[2] - cam.eye[2], fl = Math.hypot(fx, fz) || 1, fwd = [fx / fl, fz / fl], camR = fl;
@@ -495,7 +670,16 @@ export class Engine {
       r.setRenderTarget(this.reflRT); r.render(this.sRefl, this.cam3);
     }
     U.uVP.value = this.vp; U.uCam.value = cam.eye; U.uClipY.value = -1e4; U.uRes.value = [W, H]; U.uResY.value = H; U.uT.value = this.time; U.uAOOn.value = this.ao && this.aoD ? 1 : 0;
-    r.setRenderTarget(null); r.render(this.sMain, this.cam3);
+    const dof = this.ao && this.aoD && ((cam.dof || 0) > .002 || (cam.draw || 0) > .002);
+    if (!dof) { r.setRenderTarget(null); r.render(this.sMain, this.cam3); return; }
+    if (!this.postRT || this.postRT.width !== W || this.postRT.height !== H) {
+      if (this.postRT) this.postRT.dispose();
+      this.postRT = new THREE.WebGLRenderTarget(W, H, { samples: Math.min(4, r.capabilities.maxSamples || 0), minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    }
+    r.setRenderTarget(this.postRT); r.render(this.sMain, this.cam3);
+    const P = this.PU; P.uCol.value = this.postRT.texture; P.uDepth.value = this.aoD.depthTexture; P.uInvP.value = this.AOU.uInvP.value; P.uTexel.value = [1 / W, 1 / H];
+    P.uFocus.value = cam.focus || 10; P.uAmt.value = Math.min(1, cam.dof || 0); P.uMax.value = H * .011; P.uVig.value = .2 * Math.min(1, cam.dof || 0); P.uLW.value = Math.max(1.5, 1.25 * W / Math.max(1, this.cv.clientWidth)); P.uMask.value = cam.mask || 0;
+    this.quadMesh.material = this.mPost; r.setRenderTarget(null); r.render(this.sQuad, this.cam3);
   }
   project(p) { const c = M4.tp(this.vp, p); if (c[3] <= 0) return null; return { x: (c[0] / c[3] * .5 + .5) * this.W, y: (1 - (c[1] / c[3] * .5 + .5)) * this.H }; }
   dispose() { this.reset(); this.r.dispose(); }
@@ -538,7 +722,9 @@ function addOpening(E, sg, sgl, d) {
     case 'pivot': { const lw = iw - .012, lh = ih - .008, po = lw * .2, g = new Geo();
       g.box(-po, 0, -.036, lw - po, lh, .036, [1, 1, 1], 8);
       const hx = lw - po - .2; g.box(hx, lh * .34, .036, hx + .03, lh * .34 + .95, .09, fc, 3); g.box(hx, lh * .34, -.09, hx + .03, lh * .34 + .95, -.036, fc, 3);
-      push(E.addDyn(g, null), t => M4.mul(M4.trans(xi0 + .006 + po, y0, -sb), M4.rotY(t * 1.42))); break; }
+      /* fit (Gargoyle addition): hardware on the leaf, drawn into it, and any lit parts that swing with it */
+      const f = t => M4.mul(M4.trans(xi0 + .006 + po, y0, -sb), M4.rotY(t * 1.42)), more = d.fit ? d.fit(g, { lw, lh, po, hx }) : null, leaf = E.addDyn(g, null);
+      push(leaf, f); if (more) more(m => push(m, f), leaf); break; }
     case 'fold': { const n = d.n || 4, pw = iw / n;
       for (let k = 0; k < n; k++) { const m = dyn(pw - .006, ih, .003);
         push(m, t => { const th = t * 1.4, c = Math.cos(th), s = Math.sin(th); return M4.mul(M4.trans(xi0 + pw * c * k, y0, -sb + (k % 2 ? pw * s : 0)), M4.rotY(k % 2 ? th : -th)); }); }
@@ -622,7 +808,7 @@ function buildVilla(E) {
   const g = new Geo(), gs = new Geo();
   const PL = hex('#F1F0EB'), PL2 = hex('#ECEAE3'), CON = hex('#C2C0B9'), PAV = hex('#D2D0C9'), RIM = hex('#B3B1AA'), FR = hex('#2A2B29'), OAK = [1, 1, 1], OAKF = [.93, .91, .87],
     DK = hex('#3A3936'), SOFA = hex('#B4AEA2'), RUG = hex('#D6D2C8'), LIN = hex('#E8E5DD'), GL = [.62, .70, .68], GA = .1;
-  const op = d => addOpening(E, g, gs, Object.assign({ frame: FR, glass: GL, ga: GA }, d));
+  const op = d => addOpening(E, g, gs, Object.assign({ frame: FR, glass: GL, ga: GA }, d)), lock = {};
   lawn(g);
   g.box(-8, 0, -4.5, 8, .15, 4.5, CON, 2); g.box(-7.68, .15, -4.18, 7.68, .165, 4.18, OAKF, 1);
   g.box(-11.4, 0, 4.5, 3.4, .13, 8.4, PAV, 2); g.box(-11.4, 0, .8, -8, .13, 4.5, PAV, 2); g.box(3.4, 0, 4.5, 8, .13, 6.3, PAV, 2);
@@ -650,7 +836,7 @@ function buildVilla(E) {
   const st = {
     cg: [op({ type: 'slide', x: -8, y: .15, z: 4.5, yaw: 0, w: 3.4, h: 2.7, jl: false, hand: -1 }), op({ type: 'slide', x: -8, y: .15, z: 1.5, yaw: -PI / 2, w: 3, h: 2.7, jr: false, hand: 1 })],
     sd: [op({ type: 'slide', x: -3.2, y: .15, z: 4.5, yaw: 0, w: 5.4, h: 2.7, hand: 1 })],
-    pd: [op({ type: 'pivot', x: 4.6, y: .15, z: 4.5, yaw: 0, w: 1.4, h: 2.7 })],
+    pd: [op({ type: 'pivot', x: 4.6, y: .15, z: 4.5, yaw: 0, w: 1.4, h: 2.7, fit: (g, d) => fitLock(E, g, d, lock) })],
     tw: [op({ type: 'tilt', x: -8, y: y2 + .95, z: 5.6, yaw: 0, w: 6, h: 1.4, n: 4, modes: ['tilt', 'turn', 'turnR', 'tilt'] })],
     fd: [op({ type: 'fold', x: 2.4, y: y2, z: 4, yaw: PI / 2, w: 3.6, h: 2.4, n: 4 })]
   };
@@ -667,6 +853,12 @@ function buildVilla(E) {
   for (let i = 0; i < 3; i++) for (const z of [.05, 1.75]) { const x = -.6 + i * .95; g.box(x, .165, z, x + .45, .62, z + .42, DK, 0); }
   g.box(-.6, 2.05, 1.07, 1.6, 2.09, 1.13, [1, .93, .78], 7);
   g.box(-.4, .165, -1.6, 2.4, 1.05, -.8, hex('#E4E2DC'), 0);
+  /* the entrance hall the walk-through passes: an oak console under a large canvas, a bench by the door, a rug */
+  g.box(4.55, .165, -4.18, 6.75, .9, -3.76, OAK, 8); g.box(4.6, .9, -4.16, 6.7, .93, -3.78, DK, 0);
+  g.box(4.65, 1.25, -4.18, 6.65, 2.6, -4.13, DK, 0); g.box(4.72, 1.32, -4.13, 6.58, 2.53, -4.12, hex('#D9CFC0'), 0);
+  g.box(4.72, 1.32, -4.122, 5.6, 2.53, -4.115, hex('#B9A58B'), 0); g.box(5.6, 1.85, -4.122, 6.58, 2.53, -4.115, hex('#8E8576'), 0);
+  g.box(5.05, .93, -4.05, 5.2, 1.22, -3.9, hex('#C9C3B8'), 0); g.box(6.2, .93, -4.02, 6.45, 1.0, -3.86, DK, 0);
+  g.box(7.2, .165, 1.2, 7.68, .6, 3.6, OAK, 8); g.box(3.9, .165, -2.6, 6.9, .172, 3.2, RUG, 0);
   g.box(-7.2, y2, -1.7, -5, 4.1, .5, LIN, 0); g.box(-7.2, y2, -1.9, -5, 4.75, -1.7, OAK, 8);
   g.box(-3.6, y2, -3.28, -3.45, 6.3, 3, PL2, 0); g.box(-9.2, y2, -3.2, -7.6, 6, -2.5, OAK, 8);
   g.box(-2.4, 4.38, -1.2, -.4, 4.42, -.4, OAK, 8); g.box(-1.6, y2, .9, -.7, 4.3, 1.8, DK, 0);
@@ -684,15 +876,88 @@ function buildVilla(E) {
   for (let z = 1.2; z < 8.4; z += 1.2 + rnd() * .5) planter(E, 'clump', -11.9 - rnd() * .4, z, 1.2 + rnd() * .5, rnd() > .5);
   for (let z = 7.2; z < 15; z += 1.7) for (const x of [3.7, 6.9]) planter(E, 'clump', x + rnd() * .3, z + rnd() * .6, 1.1 + rnd() * .45, rnd() > .5);
   for (let i = 0; i < 26; i++) { const a = rnd() * 6.283, r = 13 + rnd() * 11, x = r * Math.sin(a), z = r * Math.cos(a); if (z > 4 && Math.abs(x) < 9) continue; planter(E, 'clump', x, z, 1 + rnd() * .7, rnd() > .5); }
-  return { open: st, view: { az: 28, r: 33, h: 3.6, tgt: [-1.6, 2.7, 2.2], fov: 30 * RAD, sy: -.16, k: .75 } };
+  return { open: st, lock, view: { az: 28, r: 33, h: 3.6, tgt: [-1.6, 2.7, 2.2], fov: 30 * RAD, sy: -.16, k: .75 } };
 }
+/* The Smart Lock U100 on the front door's leaf, 70 mm in from its free edge, its keypad at hand height. It swings
+   with the door, so its label asks the leaf where it is (lock.anchor), just under the lock as the labels of the
+   small products sit, so the chip never covers the thing it names. */
+function fitLock(E, g, d, lock) {
+  const x = d.lw - d.po - .07, y = 1.08, m0 = g.m, m = m0 || M4.ident();
+  g.m = M4.mul(m, M4.trans(x, y, .036)); lockOut(g);
+  g.m = M4.mul(m, M4.mul(M4.trans(x, y, -.036), M4.rotY(PI))); lockIn(g); g.m = m0;
+  return (add, leaf) => {
+    const k = new Geo(); k.m = M4.mul(m, M4.trans(x, y, .036)); lockKeys(k);
+    lock.key = { value: 0 }; add(E.addDyn(k, null, { uEmit: lock.key, uEmitCol: { value: [.72, .88, 1] } }));
+    lock.anchor = () => { const M = leaf.uM.value, a = M4.tp(M, [x, y - .17, .07]), o = M4.tp(M, [x, y - .17, .036]);
+      return { p: [a[0], a[1], a[2]], n: norm([a[0] - o[0], a[1] - o[1], a[2] - o[2]]) }; };
+  };
+}
+
+/* ---------- Aqara products (Gargoyle addition) ----------
+   The devices on the house are the catalogue's own (Items.csv), drawn at their real sizes and fixed where an
+   installer puts them. Each is drawn in its own frame: x across, y up, z out of the surface it is fixed to. */
+const AX = [1, 0, 0], AY = [0, 1, 0], AZ = [0, 0, 1];
+const AQ = { W: hex('#F3F2EE'), W2: hex('#E4E3DE'), K: hex('#18191A'), G: hex('#3B3C3E'), S: hex('#A9ABAD'), LED: [.62, .64, .66] };
+/* a disc at c in the plane of the unit axes u and v, facing u x v */
+function fan(g, c, u, v, r, col, mat, n = 16) {
+  const N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const at = a => { const k = Math.cos(a) * r, q = Math.sin(a) * r; return [c[0] + k * u[0] + q * v[0], c[1] + k * u[1] + q * v[1], c[2] + k * u[2] + q * v[2]]; };
+  for (let i = 0; i < n; i++) { const p0 = at(i / n * 6.2832), p1 = at((i + 1) / n * 6.2832);
+    for (const q of [c, p0, p1]) g.v(q[0], q[1], q[2], N[0], N[1], N[2], col, mat); }
+}
+/* a capped tube of radius r from c along the unit axis a */
+function cyl(g, c, a, r, len, col, mat, n = 16) {
+  const u = norm(Math.abs(a[1]) < .9 ? [a[2], 0, -a[0]] : [0, -a[2], a[1]]), v = [a[1] * u[2] - a[2] * u[1], a[2] * u[0] - a[0] * u[2], a[0] * u[1] - a[1] * u[0]];
+  const d = t => [Math.cos(t) * u[0] + Math.sin(t) * v[0], Math.cos(t) * u[1] + Math.sin(t) * v[1], Math.cos(t) * u[2] + Math.sin(t) * v[2]];
+  const P = (dd, l) => [c[0] + dd[0] * r + a[0] * l, c[1] + dd[1] * r + a[1] * l, c[2] + dd[2] * r + a[2] * l];
+  for (let i = 0; i < n; i++) { const d0 = d(i / n * 6.2832), d1 = d((i + 1) / n * 6.2832), dm = d((i + .5) / n * 6.2832);
+    g.quad([P(d0, 0), P(d1, 0), P(d1, len), P(d0, len)], dm, col, mat); }
+  fan(g, [c[0] + a[0] * len, c[1] + a[1] * len, c[2] + a[2] * len], u, v, r, col, mat, n); fan(g, c, v, u, r, col, mat, n);
+}
+/* Smart Lock U100, outside: a dark 66 x 168 mm body, the glass keypad over the fingerprint reader */
+function lockOut(g) {
+  g.box(-.033, -.084, 0, .033, .084, .024, AQ.G, 3); g.box(-.028, -.004, .024, .028, .074, .026, AQ.K, 3);
+  fan(g, [0, -.046, .0242], AX, AY, .0125, AQ.S, 3); fan(g, [0, -.046, .0246], AX, AY, .0095, AQ.K, 3);
+}
+/* its keypad's twelve keys, which light when the lock wakes */
+function lockKeys(g) { for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const x = (i - 1) * .015, y = .006 + j * .0185; g.box(x - .0035, y - .0035, .026, x + .0035, y + .0035, .0265, AQ.LED, 9); } }
+/* inside: the battery body and the thumb turn */
+function lockIn(g) { g.box(-.036, -.1, 0, .036, .1, .042, AQ.S, 3); g.box(-.009, -.03, .042, .009, .03, .062, AQ.G, 3); }
+/* Smart Video Doorbell G4: a 46 x 136 mm bar, the camera at the top, the button and its light ring below */
+function doorbell(g) {
+  g.box(-.023, -.068, 0, .023, .068, .022, AQ.G, 3); g.box(-.0205, -.0655, .022, .0205, .0655, .0235, AQ.K, 3);
+  fan(g, [0, .038, .0237], AX, AY, .011, AQ.G, 3); fan(g, [0, .038, .0241], AX, AY, .0065, AQ.K, 3);
+  fan(g, [0, -.034, .0245], AX, AY, .0105, AQ.K, 3);
+}
+function doorbellRing(g) { fan(g, [0, -.034, .0239], AX, AY, .0145, AQ.LED, 9, 20); }
+/* Camera G5 Pro: a white body under a hood, a black face, the lens in a ring that lights when it watches */
+function camG5(g) {
+  g.box(-.037, -.036, -.14, .037, .036, .02, AQ.W, 0); g.box(-.041, .036, -.15, .041, .044, .045, AQ.W, 0);
+  g.box(-.032, -.031, .02, .032, .031, .024, AQ.K, 3);
+  fan(g, [0, .004, .0242], AX, AY, .0145, AQ.G, 3); fan(g, [0, .004, .0248], AX, AY, .0075, AQ.K, 3);
+}
+function camG5Ring(g) { fan(g, [0, .004, .0245], AX, AY, .0115, AQ.LED, 9); g.box(.019, -.024, .024, .025, -.018, .0245, AQ.LED, 9); }
+/* Smart Wall Switch Z1 Pro: an 86 mm square plate, n rockers side by side, a status light under each */
+function switchZ1(g, n, leds) {
+  g.box(-.043, -.043, 0, .043, .043, .011, AQ.W, 0);
+  for (let i = 1; i < n; i++) { const x = -.043 + .086 * i / n; g.box(x - .0006, -.039, .011, x + .0006, .039, .0115, AQ.W2, 0); }
+  for (let i = 0; i < n; i++) { const x = -.043 + .086 * (i + .5) / n; leds.box(x - .004, -.035, .011, x + .004, -.033, .0115, AQ.LED, 9); }
+}
+/* Presence Sensor FP2: a 75 mm white square on a short stem, tipped down into the room */
+function presenceFP2(g) {
+  g.box(-.015, -.015, 0, .015, .015, .008, AQ.W, 0); cyl(g, [0, 0, .008], AZ, .006, .016, AQ.W2, 0);
+  const m = g.m; g.m = M4.mul(m || M4.ident(), M4.mul(M4.trans(0, 0, .024), M4.rotX(.42)));
+  g.box(-.0375, -.0375, 0, .0375, .0375, .03, AQ.W, 0); g.box(-.033, -.033, .03, .033, .033, .032, AQ.W2, 0); g.m = m;
+}
+/* Temperature and Humidity Sensor T1: a 36 mm white square, 9 mm thin */
+function sensorT1(g) { g.box(-.018, -.018, 0, .018, .018, .0093, AQ.W, 0); }
 
 /* ---------- Gargoyle's five systems on the villa ---------- */
 export const DEVICES = {
   lights: { anchor: [-.5, 1.7, 4.5], n: [0, 0, 1], pref: 6 },
   shades: { anchor: [-5, 5.35, 5.6], n: [0, 0, 1], pref: 350 },
   door: { anchor: [5.3, 1.7, 4.5], n: [0, 0, 1], pref: 16 },
-  cams: { anchor: [-9.45, 6.05, 5.45], n: [-.7, 0, .7], pref: 326 },
+  cams: { anchor: [-9.7, 6.06, 5.7], n: [-.7, 0, .7], pref: 326 },
   garden: { anchor: [5.3, .9, 11], n: [0, .45, .89], pref: 20 }
 };
 function cone(g, len, rad) {
@@ -700,44 +965,139 @@ function cone(g, len, rad) {
   for (let i = 0; i < n; i++) { const a0 = i / n * 6.283, a1 = (i + 1) / n * 6.283;
     g.v(0, 0, .08, 0, 1, 0, [1, 1, 1], 0); g.v(Math.cos(a0) * rad, Math.sin(a0) * rad, len, 0, 1, 0, [0, 0, 0], 0); g.v(Math.cos(a1) * rad, Math.sin(a1) * rad, len, 0, 1, 0, [0, 0, 0], 0); }
 }
+/* Rooms the lamps may light (min and max corners), so lamp light stops at the walls. */
+const ROOM = {
+  living: [[-7.7, 0, -4.2], [3.25, 3.06, 4.2]],
+  hall: [[3.25, 0, -4.2], [7.7, 3.06, 4.2]],
+  bed: [[-9.3, 3.6, -3.3], [-3.45, 6.3, 5.3]]
+};
+function lamp(E, i, p, c, room) { return t => E.setLamp(i, p, [c[0] * t, c[1] * t, c[2] * t], room[0], room[1]); }
 function addDevices(E, villa) {
   const FR = hex('#2A2B29'), OFF = [.2, .2, .19], LIN = hex('#E8E5DD'), D = {};
   { const a = new Geo(); a.quad([[-7.7, .2, 4.1], [2.1, .2, 4.1], [2.1, 2.98, 4.1], [-7.7, 2.98, 4.1]], [0, 0, 1], [1, 1, 1], 0);
-    const g1 = E.addGlow(a, { c: [-2.8, 2.3, 4.1], s: [1 / 5.6, 1 / 2.6, 0], gain: .55 });
+    const g1 = E.addGlow(a, { c: [-2.8, 2.3, 4.1], s: [1 / 5.6, 1 / 2.6, 0], gain: .55, side: [0, 0, 1] });
     const b = new Geo(); b.quad([[-7.62, .2, 1.4], [-7.62, .2, 4.1], [-7.62, 2.98, 4.1], [-7.62, 2.98, 1.4]], [1, 0, 0], [1, 1, 1], 0);
     const g2 = E.addGlow(b, { c: [-7.62, 2.3, 2.8], s: [0, 1 / 2.6, 1 / 2.2], gain: .45 });
-    const s = new Geo(); s.box(-7, 2.96, .4, -4, 3.0, .5, OFF, 9); s.box(-7, 2.96, 2.6, -4, 3.0, 2.7, OFF, 9);
-    const strip = { value: 0 }; E.addDyn(s, null, { uEmit: strip });
-    D.lights = { set(t) { g1.uEmit.value = g2.uEmit.value = strip.value = t; } }; }
-  { const top = 5.95, s = new Geo(); s.box(-7.9, 4.62, 5.22, -2.1, top, 5.25, LIN, 0); const p = E.addDyn(s, null);
-    D.shades = { set(t) { const k = .12 + .88 * t; p.model = M4.mul(M4.trans(0, top, 0), M4.mul(M4.scale(1, k, 1), M4.trans(0, -top, 0))); } }; }
+    /* six LED Bulb T2 GU10 downlights over the sofa, trims flush with the ceiling */
+    const tr = new Geo(), s = new Geo(), dls = [];
+    for (const x of [-6.5, -5.5, -4.5]) for (const z of [.45, 2.65]) { fan(tr, [x, 3.0485, z], AX, AZ, .043, AQ.W, 0); fan(s, [x, 3.0475, z], AX, AZ, .029, OFF, 9);
+      /* each throws a warm pool onto the ceiling round it and a faint beam to the floor */
+      const h = new Geo(); h.quad([[x - .5, 3.046, z - .5], [x + .5, 3.046, z - .5], [x + .5, 3.046, z + .5], [x - .5, 3.046, z + .5]], [0, -1, 0], [1, 1, 1], 0);
+      dls.push(E.addGlow(h, { c: [x, 3.046, z], s: [1 / .5, 0, 1 / .5], gain: .5 }));
+      const bm = new Geo(); bm.m = M4.mul(M4.trans(x, 3.04, z), M4.rotX(PI / 2)); cone(bm, 2.9, .75); dls.push(E.addGlow(bm, { gain: .014, rim: 1 })); }
+    E.addStatic(tr); const strip = { value: 0 }; E.addDyn(s, null, { uEmit: strip });
+    /* beside the painting: a Smart Wall Switch Z1 Pro (two rockers); high in the corner, a Presence Sensor FP2 */
+    const sw = new Geo(), swl = new Geo(); sw.m = swl.m = M4.mul(M4.trans(-7.68, 1.2, 1.3), M4.rotY(PI / 2)); switchZ1(sw, 2, swl);
+    sw.m = M4.mul(M4.trans(-7.68, 2.62, -3.86), M4.rotY(PI / 2)); presenceFP2(sw); sw.m = swl.m = null;
+    E.addStatic(sw); const swU = { value: 0 }; E.addDyn(swl, null, { uEmit: swU, uEmitCol: { value: [1, .97, .9] } });
+    /* the FP2's field: a soft cone of what it watches, and its map of the floor, the way its app draws the room. The
+       map sweeps out from the sensor; someone walks in from the dining side, a faint grey figure until they come
+       into range, where the map picks them up (warm, with their square lit), then sits down on the sofa, which is a
+       zone that fills while they are in it: still there, though sitting still.
+       set(t): 0 to 1 is the sweep then the walk; 1 to 2 fades it all out as the camera leaves. */
+    const pz = new Geo(); pz.m = M4.mul(M4.trans(-7.6, 2.58, -3.86), M4.mul(M4.rotY(PI / 2 - .42), M4.rotX(.46))); cone(pz, 5.4, 2.9); pz.m = null;
+    const zone = E.addGlow(pz, { gain: .05, rim: 1, col: [.62, .82, 1] });
+    const FAN = [-7.62, -3.86, .42, 1.05], RANGE = 6.2, fq = new Geo();
+    fq.quad([[-7.66, .19, -4.16], [-1.3, .19, -4.16], [-1.3, .19, 2.5], [-7.66, .19, 2.5]], [0, 1, 0], [1, 1, 1], 0);
+    const map = E.addGrid(fq, { col: [.55, .8, 1], gain: .9, fan: FAN, range: RANGE, cell: .5, zone: [-7.05, -1.05, -3.95, .45] });
+    const body = new Geo(); cyl(body, [0, 0, 0], AY, .19, 1, [1, 1, 1], 0, 20);
+    const who = E.addGlow(body, { gain: .26, rim: 1, col: [1, .76, .4] });
+    /* from the dining side, between the sofa and the ottoman, round to the front of the sofa, and down */
+    const WALK = [[-1.6, 0, -.5], [-2.6, 0, -.12], [-3.6, 0, .32], [-4.5, 0, .5], [-5.25, 0, -.25]];
+    D.presence = { set(t) {
+      const k = clamp(t, 0, 1), vis = 1 - clamp(t - 1, 0, 1), w = ss(.36, .92, k), sit = ss(.84, 1, w), at = pathAt(WALK, w);
+      const dx = at[0] - FAN[0], dz = at[2] - FAN[1], r = Math.hypot(dx, dz), an = Math.atan2(dz, dx) - FAN[2];
+      const seen = ss(.3, .4, k) * (1 - ss(RANGE - .35, RANGE, r)) * (1 - ss(FAN[3] - .05, FAN[3], Math.abs(an)));
+      zone.uEmit.value = k * vis; map.uEmit.value = ss(0, .06, k) * vis;
+      map.uGrid.value = [RANGE, .5, ss(0, .42, k), ss(.78, .96, w)]; map.uTgt.value = [at[0], at[2], seen, 0];
+      who.uM.value = M4.mul(M4.trans(at[0], .175, at[2]), M4.scale(1, 1.72 - .55 * sit, 1));
+      who.uEmitCol.value = [.7 + .3 * seen, .74 + .02 * seen, .78 - .38 * seen]; who.uEmit.value = (.3 + .7 * seen) * ss(.32, .38, k) * vis; } };
+    const sofa = lamp(E, 0, [-5.4, 2.5, .9, 7.5], [1.5, 1.05, .63], ROOM.living), dine = lamp(E, 1, [.5, 1.95, 1.1, 5.5], [1.15, .83, .52], ROOM.living);
+    D.lights = { set(t) { g1.uEmit.value = g2.uEmit.value = strip.value = t; dls.forEach(u => u.uEmit.value = t); swU.value = .25 + .5 * t; sofa(t); dine(t); } }; }
+  /* Bedroom: a bedside lamp, its light in the room and behind the drawn shade (Gargoyle addition, for the story) */
+  const back = { value: 0 };
+  { const g = new Geo(); g.box(-7.86, 3.665, -1.62, -7.36, 4.12, -1.14, [1, 1, 1], 8); g.box(-7.64, 4.12, -1.42, -7.58, 4.28, -1.36, FR, 3); E.addStatic(g);
+    const sh = new Geo(); sh.box(-7.76, 4.28, -1.54, -7.46, 4.5, -1.24, OFF, 9); const su = { value: 0 }; E.addDyn(sh, null, { uEmit: su });
+    const bs = new Geo(), bsl = new Geo(); bs.m = bsl.m = M4.trans(-6.92, 4.25, -1.7); switchZ1(bs, 4, bsl); bs.m = bsl.m = null; E.addStatic(bs); E.addDyn(bsl, null, { uEmit: { value: .4 }, uEmitCol: { value: [1, .97, .9] } });
+    const w = new Geo(); w.quad([[-7.9, 4.62, 5.1], [-2.1, 4.62, 5.1], [-2.1, 5.95, 5.1], [-7.9, 5.95, 5.1]], [0, 0, 1], [1, 1, 1], 0);
+    const gw = E.addGlow(w, { c: [-5, 5.25, 5.1], s: [1 / 3.4, 1 / 1.1, 0], gain: .5, side: [0, 0, 1] }), bl = lamp(E, 3, [-7.3, 4.65, -1.1, 7], [1.4, .92, .53], ROOM.bed);
+    D.bed = { set(t) { su.value = gw.uEmit.value = t; back.value = t * .5; bl(t); } }; }
+  /* Shades: floor-length linen curtains on a rod across the bedroom window, each half drawn by an Aqara Curtain
+     Driver E1 that rides the rod at its leading edge. Closed at night, the lamp glows through them. */
+  { const xl = -8.05, xr = -1.95, half = (xr - xl) / 2, z = 5.14, y0 = 3.7, y1 = 5.9, ry = 5.93, dep = .045, n = 22;
+    const rod = new Geo(); cyl(rod, [xl - .12, ry, z], AX, .011, xr - xl + .24, FR, 3);
+    for (const x of [xl - .07, (xl + xr) / 2, xr + .07]) rod.box(x - .008, ry - .006, z, x + .008, ry + .006, 5.28, FR, 3);
+    E.addStatic(rod);
+    /* a pleated half, one unit wide: stretched closed, gathered open */
+    const panel = () => { const g = new Geo();
+      for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, sg = i % 2 ? 1 : -1, za = z + sg * dep / 2, zb = z - sg * dep / 2;
+        g.quad([[a, y0, za], [b, y0, zb], [b, y1, zb], [a, y1, za]], norm([sg * .35, 0, 1]), LIN, 0); }
+      return E.addDyn(g, null, { uBack: back, uTwo: { value: 1 } }); };
+    const motor = () => { const g = new Geo(); cyl(g, [0, ry - .011 - .023, z], AX, .023, .15, AQ.W, 0); fan(g, [.1502, ry - .034, z], AY, AZ, .012, AQ.W2, 0);
+      g.box(.06, ry - .013, z - .008, .09, ry, z + .008, AQ.W2, 0); return E.addDyn(g, null); };
+    const L = panel(), R = panel(), mL = motor(), mR = motor();
+    D.shades = { set(t) { const w = .5 + (half - .5) * t;
+      L.model = M4.mul(M4.trans(xl, 0, 0), M4.scale(w, 1, 1)); R.model = M4.mul(M4.trans(xr - w, 0, 0), M4.scale(w, 1, 1));
+      mL.model = M4.trans(xl + w - .16, 0, 0); mR.model = M4.trans(xr - w + .01, 0, 0);
+      /* its label rides the west motor, on the right of the frame from inside the room */
+      ANCHORS.e1.p[0] = xl + w - .085; } }; }
   { const pl = new Geo(); pl.box(4.9, 2.84, 5.1, 5.7, 2.88, 5.3, OFF, 9); const porchU = { value: 0 }; E.addDyn(pl, null, { uEmit: porchU });
     const q = new Geo(); q.quad([[3.4, .15, 4.55], [7.2, .15, 4.55], [7.2, .15, 7.6], [3.4, .15, 7.6]], [0, 1, 0], [1, 1, 1], 0);
-    const pool = E.addGlow(q, { c: [5.3, .15, 5.4], s: [1 / 2, 0, 1 / 2], gain: .5 });
-    D.door = { set(t) { villa.open.pd.forEach(i => i.set(t)); porchU.value = t; pool.uEmit.value = t; } }; }
+    const pool = E.addGlow(q, { c: [5.3, .15, 5.4], s: [1 / 2, 0, 1 / 2], gain: .5 }), hall = lamp(E, 2, [5.6, 2.7, 1, 6.5], [1.2, .89, .58], ROOM.hall);
+    /* the Smart Video Doorbell G4 beside the door, its button ring lit */
+    const b = new Geo(), br = new Geo(); b.m = br.m = M4.trans(6.34, 1.36, 4.5); doorbell(b); doorbellRing(br); b.m = br.m = null; E.addStatic(b);
+    const ring = { value: 0 }; E.addDyn(br, null, { uEmit: ring, uEmitCol: { value: [.72, .88, 1] } });
+    const lock = villa.lock || {};
+    /* the leaf follows the door unless held (the story opens it with the scroll) */
+    D.door = { t: 0, held: null,
+      set(t) { this.t = t; if (this.held == null) villa.open.pd.forEach(i => i.set(t)); porchU.value = t; pool.uEmit.value = t; hall(t); ring.value = .35 + .65 * t; if (lock.key) lock.key.value = t; },
+      hold(x) { this.held = x; villa.open.pd.forEach(i => i.set(x == null ? this.t : x)); } }; }
+  D.slide = { set(t) { villa.open.sd.forEach(i => i.set(t)); } };
+  /* Climate (Gargoyle addition): a split AC high on the living-room wall over the painting, breathing a cool fan
+     of air into the room, and its condenser outside on the flank, whose fan turns while it runs. */
+  { const g = new Geo(), W = hex('#F4F3EF'), CW = hex('#E6E5E0');
+    g.box(-7.68, 2.42, -.62, -7.47, 2.74, .82, W, 0); g.box(-7.475, 2.435, -.55, -7.462, 2.47, .75, FR, 3);
+    g.box(-8.62, .03, -.42, -8.02, .72, .42, CW, 0); g.box(-8.632, .12, -.3, -8.62, .66, .24, FR, 3);
+    /* the room's Temperature and Humidity Sensor T1, on the wall beside the painting, over the switch */
+    g.m = M4.mul(M4.trans(-7.68, 1.6, 1.3), M4.rotY(PI / 2)); sensorT1(g); g.m = null;
+    for (const z of [-.36, .36]) g.box(-8.6, 0, z - .03, -8.04, .03, z + .03, FR, 3);
+    E.addStatic(g);
+    const dsp = new Geo(); dsp.box(-7.466, 2.62, .52, -7.459, 2.66, .68, OFF, 9); const du = { value: 0 }; E.addDyn(dsp, null, { uEmit: du, uEmitCol: { value: [.55, .85, 1] } });
+    const a = new Geo(), v = (p, c) => a.v(p[0], p[1], p[2], 1, 0, 0, [c, c, c], 0);
+    const p0 = [-7.44, 2.45, -.5], p1 = [-7.44, 2.45, .7], p2 = [-4.9, 1.05, 1.6], p3 = [-4.9, 1.05, -1.4];
+    v(p0, 1); v(p1, 1); v(p2, 0); v(p0, 1); v(p2, 0); v(p3, 0);
+    const air = E.addGlow(a, { col: [.5, .76, 1], gain: .32, flow: .6 });
+    const fan = new Geo(); for (let i = 0; i < 3; i++) { fan.m = M4.rotX(i * 2.0944); fan.box(-.006, -.025, .02, .006, .025, .21, OFF, 3); } fan.m = null;
+    const fm = E.addDyn(fan, null), C = [-8.645, .39, -.03]; let ang = 0, on = 0;
+    const pose = () => { fm.uM.value = M4.mul(M4.trans(C[0], C[1], C[2]), M4.rotX(ang)); }; pose();
+    D.climate = { set(t) { on = t; du.value = air.uEmit.value = t; }, spin(dt) { if (on < .01) return false; ang += dt * 13 * on; pose(); return true; } }; }
   { const lens = [], cones = [];
-    const mount = (p, yaw, tilt, len, rad) => {
+    /* Camera G5 Pro: hung from a soffit on a short post (ceil, its height), or with its back to a wall corner */
+    const mount = (p, yaw, tilt, len, rad, ceil) => {
       const M = M4.mul(M4.trans(p[0], p[1], p[2]), M4.mul(M4.rotY(yaw), M4.rotX(tilt)));
-      const b = new Geo(), CW = hex('#E8E7E2'); b.m = M;
-      b.box(-.075, -.065, -.22, .075, .065, .05, CW, 3); b.box(-.085, .065, -.25, .085, .085, .09, CW, 3);
-      b.box(-.06, -.055, .05, .06, .055, .058, FR, 3); b.box(-.03, -.13, -.2, .03, -.065, -.12, CW, 3); E.addStatic(b);
-      const l = new Geo(); l.m = M; l.box(-.05, -.05, .06, .05, .05, .075, OFF, 9); const lu = { value: 0 }; E.addDyn(l, null, { uEmit: lu }); lens.push(lu);
-      const c = new Geo(); c.m = M; cone(c, len, rad); cones.push(E.addGlow(c, { gain: .045 }));
+      const b = new Geo(); b.m = M; camG5(b); b.m = null;
+      if (ceil) { const q = M4.tp(M, [0, .044, -.07]); b.box(q[0] - .011, q[1] - .01, q[2] - .011, q[0] + .011, ceil, q[2] + .011, AQ.W, 0); fan(b, [q[0], ceil - .002, q[2]], AX, AZ, .038, AQ.W, 0); }
+      E.addStatic(b);
+      const l = new Geo(); l.m = M; camG5Ring(l); const lu = { value: 0 }; E.addDyn(l, null, { uEmit: lu, uEmitCol: { value: [.72, .88, 1] } }); lens.push(lu);
+      const c = new Geo(); c.m = M; cone(c, len, rad); cones.push(E.addGlow(c, { gain: .045, rim: 1 }));
     };
-    mount([-9.5, 6.12, 5.5], -PI / 4, 22 * RAD, 7, 2.8); mount([6.5, 2.78, 5.92], 17 * RAD, 26 * RAD, 6, 2.4);
+    mount([-9.7, 6.06, 5.7], -PI / 4, 22 * RAD, 7, 2.8); mount([6.5, 2.79, 5.92], 17 * RAD, 26 * RAD, 6, 2.4, 2.88);
     D.cams = { set(t) { lens.forEach(u => u.value = t); cones.forEach(u => u.uEmit.value = t); } }; }
-  { const b = new Geo(), hd = new Geo(), pools = [];
+  { const b = new Geo(), hd = new Geo(), pools = [], posts = [];
+    /* path lights, each its own, so they come on one after another from the house down to the gate */
     for (const z of [7.9, 10.4, 12.9, 15.4]) for (const x of [4.15, 6.45]) {
-      b.box(x - .055, .06, z - .055, x + .055, .62, z + .055, FR, 3); hd.box(x - .065, .62, z - .065, x + .065, .72, z + .065, OFF, 9);
+      b.box(x - .055, .06, z - .055, x + .055, .62, z + .055, FR, 3);
+      const h = new Geo(); h.box(x - .065, .62, z - .065, x + .065, .72, z + .065, OFF, 9); const u = { value: 0 }; E.addDyn(h, null, { uEmit: u });
       const q = new Geo(); q.quad([[x - 1.6, .07, z - 1.6], [x + 1.6, .07, z - 1.6], [x + 1.6, .07, z + 1.6], [x - 1.6, .07, z + 1.6]], [0, 1, 0], [1, 1, 1], 0);
-      pools.push(E.addGlow(q, { c: [x, .07, z], s: [1 / 1.6, 0, 1 / 1.6], gain: .42 }));
+      posts.push({ d: (z - 7.9) / 7.5, u, pool: E.addGlow(q, { c: [x, .07, z], s: [1 / 1.6, 0, 1 / 1.6], gain: .42 }) });
     }
     const dl = []; for (let x = -8.9; x < 2.2; x += 1.85) dl.push([x, 5.05]); for (let z = 3.2; z > 1; z -= 1.9) dl.push([-8.8, z]);
     for (const [x, z] of dl) { hd.box(x - .07, 3.335, z - .07, x + .07, 3.348, z + .07, OFF, 9);
       const q = new Geo(); q.quad([[x - 1.4, .145, z - 1.4], [x + 1.4, .145, z - 1.4], [x + 1.4, .145, z + 1.4], [x - 1.4, .145, z + 1.4]], [0, 1, 0], [1, 1, 1], 0);
       pools.push(E.addGlow(q, { c: [x, .145, z], s: [1 / 1.4, 0, 1 / 1.4], gain: .3 })); }
     E.addStatic(b); const headU = { value: 0 }; E.addDyn(hd, null, { uEmit: headU });
-    D.garden = { set(t) { headU.value = t; pools.forEach(u => u.uEmit.value = t); } }; }
+    D.garden = { set(t) { headU.value = t; pools.forEach(u => u.uEmit.value = t);
+      posts.forEach(p => { const k = clamp((t - p.d * .55) / .45, 0, 1); p.u.value = p.pool.uEmit.value = k * k * (3 - 2 * k); }); } }; }
   for (const k in D) Object.assign(D[k], DEVICES[k]);
   return D;
 }
@@ -823,13 +1183,15 @@ const facing = (dv, eye) => { const a = dv.anchor, dx = eye[0] - a[0], dy = eye[
 const REDUCE = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function deviceRig(E, villa, initial) {
-  const D = addDevices(E, villa), st = {};
+  const D = addDevices(E, villa), st = {}, held = {};
   for (const k in D) { const on = initial[k] ? 1 : 0; st[k] = { t: on, to: on }; D[k].set(smooth(on)); }
   return {
     D, st,
     set(map) { for (const k in map) if (st[k]) st[k].to = map[k] ? 1 : 0; },
+    /* hold: a device the scroll works directly (0 to 1), or null to hand it back to its chapter's state */
+    hold(k, x) { if (!D[k] || held[k] === x) return false; held[k] = x; D[k].set(x != null ? x : smooth(st[k].t)); E.shadowDirty = true; return true; },
     step(dt) { let moving = false; const sp = REDUCE() ? 1 / .3 : 1 / 1.5;
-      for (const k in st) { const s = st[k]; if (s.t !== s.to) { s.t = s.to > s.t ? Math.min(s.to, s.t + dt * sp) : Math.max(s.to, s.t - dt * sp); D[k].set(smooth(s.t)); moving = true; } }
+      for (const k in st) { const s = st[k]; if (s.t !== s.to) { s.t = s.to > s.t ? Math.min(s.to, s.t + dt * sp) : Math.max(s.to, s.t - dt * sp); if (held[k] == null) D[k].set(smooth(s.t)); moving = true; } }
       if (moving) E.shadowDirty = true; return moving; }
   };
 }
@@ -995,6 +1357,302 @@ export function band(canvas, o = {}) {
     run(E, () => false, () => { E.render(view()); canvas.classList.add('ready'); }, st, L);
     done({ engine: E, dispose: () => L.kill() });
   }, null, L); });
+}
+
+/* ---------- Story: one house held on screen while the home page scrolls past it ----------
+   The page is a run of chapters; each names a shot here. Between chapters the camera flies (eased by the page's
+   storyline), the sky turns from noon to night, the environment can dissolve to a studio floor and come back,
+   the house can turn to a white model or open as a cutaway plan, and each chapter switches on its own systems. */
+export const ANCHORS = {
+  lights: { p: [-.5, 1.7, 4.5], n: [0, 0, 1] }, shades: { p: [-5, 5.35, 5.6], n: [0, 0, 1] },
+  climate: { p: [-8.64, .6, 0], n: [-1, 0, 0] }, door: { p: [5.3, 1.7, 4.5], n: [0, 0, 1] },
+  cams: { p: [-9.7, 5.93, 5.7], n: [-.7, 0, .7] }, garden: { p: [5.3, .9, 11], n: [0, .45, .89] },
+  lock: { p: [5.86, 1.09, 4.6], n: [0, 0, 1] }, bell: { p: [6.34, 1.255, 4.53], n: [0, 0, 1] },
+  strip: { p: [-5.5, 3.02, 1.55], n: [0, -1, 0] }, ac: { p: [-7.44, 2.3, .1], n: [1, 0, 0] },
+  path: { p: [6.45, .48, 12.97], n: [0, .3, .95] }, cam2: { p: [6.5, 2.69, 5.97], n: [.3, 0, .95] },
+  e1: { p: [-5, 5.7, 5.12], n: [0, 0, 1], two: 1 },
+  /* the close-ups' own labels, each just under (or beside) what it names */
+  switch: { p: [-7.655, 1.115, 1.3], n: [1, 0, 0] }, t1: { p: [-7.655, 1.6, 1.21], n: [1, 0, 0] },
+  fp2: { p: [-7.6, 2.47, -3.86], n: [1, 0, 0] }, bsw: { p: [-6.92, 4.185, -1.68], n: [0, 0, 1] },
+  rLiving: { p: [-5.2, .3, 1.7], n: [0, 1, 0] }, rDining: { p: [.5, .3, 2.5], n: [0, 1, 0] },
+  rKitchen: { p: [1, 1.1, -1.2], n: [0, 1, 0] }, rHall: { p: [5.6, .3, .4], n: [0, 1, 0] }
+};
+/* A shot is an orbit around tgt: azimuth (deg), radius and absolute eye height, vertical fov (deg). sx and sy
+   shift the lens (the house sits right of the words on a wide screen, above them on a phone: syN). On a screen
+   narrower than kAsp the camera backs away (push 1) or widens its lens (push 0, for rooms). drift turns the
+   camera a few degrees while a chapter is read; env 0 dissolves the surroundings, clay whitens the house, cut
+   opens it at that height; via bends the flight in; scrub ties a door to the scroll (slide: the living-room glass,
+   door: the front door); lean draws the camera toward the system in focus; fade
+   dissolves the surroundings across the hold, so the last chapter leaves the house on the footer's own ground.
+   walk: the flight in looks where it is going, as a person walking does.
+   beats: the room chapters' product tour. After the chapter's own shot the camera moves in close on each device in
+   turn and rests on it: k, the device (its label and its row in the chapter); tgt, the point it frames; eye, where
+   it looks from (or push, how far in from the chapter's shot along the line of sight); size, the frame's height in
+   metres at tgt (or fov, degrees); via, points the move passes through; scrub [key, from, to], a device that works
+   with the scroll while it is in view (-1 the start of the move in, 0 to 1 across the rest on it). */
+export const SHOTS = {
+  hero: { tgt: [-2.9, 3.1, 1.5], az: 24, r: 38, h: 4.3, fov: 30, sx: -.08, sy: -.38, syN: -.22, kAsp: 1.2, drift: 8, on: { cams: 1 } },
+  systems: { tgt: [-1.6, 2.4, 1.2], az: 334, r: 47, h: 17.5, fov: 30, sx: .34, sy: -.02, syN: .3, kAsp: 1.1, drift: 10, env: 0, clay: .6, lean: .32,
+    cycle: ['lights', 'shades', 'climate', 'door', 'cams'], on: {} },
+  entrance: { tgt: [5.8, 1.75, 4.6], az: 22, r: 7.8, h: 1.75, fov: 30, sx: .3, syN: .32, kAsp: .9, drift: 5, on: { door: 1, cams: 1 },
+    beats: [
+      { k: 'cam2', tgt: [6.5, 2.76, 5.93], push: .72, size: .5 },
+      { k: 'bell', tgt: [6.34, 1.33, 4.53], push: .8, size: .42 },
+      { k: 'lock', tgt: [5.895, 1.25, 4.56], push: .8, size: .5 },
+      /* and the door opens on its own as you come up to it */
+      { k: 'lock', eye: [5.75, 1.62, 9.4], tgt: [5.35, 1.45, 4.2], fov: 34, scrub: ['door', -1, .45] }] },
+  /* in through the front door, along the hall and into the living room */
+  living: { tgt: [-6.4, 1.45, .2], az: 64.8, r: 7.5, h: 1.62, fov: 52, push: 0, sx: .22, syN: .18, kAsp: 1.5, drift: 4, scrub: 'slide', walk: 1,
+    via: [[5.5, 1.62, 6.8], [5.5, 1.62, 4.3], [5.2, 1.62, 2.75], [3.5, 1.62, 2.85]],
+    on: { lights: 1, climate: 1, cams: 1 },
+    beats: [
+      { k: 'strip', eye: [-2.75, 1.55, 3.35], tgt: [-5.5, 2.3, 1.2], size: 2.5, scrub: ['lights', -.2, .65] },
+      { k: 'switch', eye: [-6.15, 1.32, 1.62], tgt: [-7.68, 1.2, 1.3], size: .36 },
+      { k: 'ac', also: ['t1'], eye: [-4.5, 1.8, 1.7], tgt: [-7.6, 2.0, .55], size: 1.9 },
+      /* the presence sensor: the floor above wipes away and the camera rises to look down into the room, the sensor
+         in the far corner and its map of the floor below it, as its app shows the room */
+      { k: 'fp2', eye: [-.2, 7.4, 5.4], tgt: [-5.5, .9, -1.4], size: 8.4, sizeN: 14, cut: 3.02, dof: .2, scrub: ['presence', -.4, .95, 1] }] },
+  /* out through the open glass, up the front of the house to the bedroom window */
+  bedroom: { tgt: [-5, 5.05, 5.4], az: 350, r: 14, h: 3.9, fov: 30, sx: .28, syN: .32, kAsp: .95, drift: 5, walk: 1,
+    via: [[.6, 1.75, 2.8], [.9, 1.85, 5.8]], on: { shades: 1, bed: 1, cams: 1 },
+    beats: [
+      { k: 'bsw', eye: [-6.6, 4.62, 0], tgt: [-6.92, 4.27, -1.68], size: .5, via: [[-5.75, 5.3, 7.4], [-5.75, 5.2, 4.7]] },
+      /* then it turns round from the foot of the bed to the window's west half, where the curtain and its motor
+         run from gathered open at the edge of the frame to closed in the middle */
+      { k: 'e1', eye: [-5.4, 5.1, .2], tgt: [-6.35, 5.2, 5.14], size: 3.5, sizeN: 6.4, turn: 1, scrub: ['shades', .05, .85] }] },
+  /* out along the landing, through the glass onto the terrace, and down over the garden */
+  garden: { tgt: [-3.5, 1, 9.6], az: 62, r: 21, h: 3.4, fov: 32, sx: .26, syN: .3, kAsp: 1.1, drift: 6, walk: 1,
+    via: [[-3.2, 5.1, 4.35], [1.4, 5.1, 2.4], [4.6, 5.4, 2.2]], on: { garden: 1, cams: 1, shades: 1 },
+    beats: [
+      { k: 'path', eye: [5.3, 1.05, 14.9], tgt: [6.45, .55, 12.9], size: 1.0, scrub: ['garden', -.3, .7] },
+      { k: 'cams', eye: [-11.3, 5.2, 7.6], tgt: [-9.7, 6.02, 5.72], size: .55 }] },
+  /* the last chapter: the house at night with its roof off turns into its own plan, drawn on the night page, as the
+     estimate is read (see flatten) */
+  plan: { tgt: [-.9, .4, .6], az: 16, r: 26.5, h: 31, fov: 30, sx: .36, syN: .42, kAsp: 1.2, drift: 6, env: 0, clay: .3, cut: 3.02,
+    flat: { at: [.06, .6], az: 0, tgt: [-1.9, .4, 3.5], size: 17, w: 42, fov: 3, cut: 1.25, tgtN: [-1.2, .4, 2.4], wN: 24, syN: .55 },
+    on: { lights: 1, door: 1, climate: 1, garden: 1 } },
+  process: { tgt: [-.9, .4, .3], az: 310, r: 25, h: 29, fov: 30, sx: .36, syN: .3, kAsp: 1.2, drift: 14, env: 0, clay: .3, cut: 3.02,
+    on: { lights: 1, door: 1, climate: 1, garden: 1, cams: 1 } },
+  proof: { tgt: [-1.2, 3, 0], az: 206, r: 50, h: 7.5, fov: 30, sx: .42, sy: -.04, syN: .4, kAsp: 1.2, drift: 12, on: { lights: 1, shades: 1, cams: 1, garden: 1 } },
+  journal: { tgt: [-1, 2, 1], az: 128, r: 52, h: 22, fov: 28, sx: .36, syN: .42, kAsp: 1.2, drift: 16, fade: 1, on: { lights: 1, garden: 1, cams: 1 } }
+};
+const lerp = (a, b, t) => a + (b - a) * t, lerp3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+function shotCam(sh, p, asp) {
+  const az = (sh.az + (sh.drift || 0) * (p - .5)) * RAD, need = Math.max(1, (sh.kAsp || 1.45) / asp), push = sh.push != null ? sh.push : 1;
+  const r = sh.r * Math.pow(need, push), fw = Math.pow(need, 1 - push), w = ss(.8, 1.2, asp);
+  let fov = sh.fov * RAD; if (fw > 1) fov = Math.min(80 * RAD, 2 * Math.atan(Math.tan(fov / 2) * fw));
+  const c = { eye: [sh.tgt[0] + r * Math.sin(az), sh.h, sh.tgt[2] + r * Math.cos(az)], tgt: sh.tgt, fov,
+    sx: (sh.sx || 0) * w, sy: lerp(sh.syN != null ? sh.syN : (sh.sy || 0), sh.sy || 0, w),
+    cut: Math.min(sh.cut || 99, 7.2), env: (sh.env != null ? sh.env : 1) * (1 - (sh.fade || 0) * ss(.3, 1, p)), clay: sh.clay || 0, nw: 1 - w };
+  return sh.flat ? flatten(c, sh.flat, p, asp) : c;
+}
+/* Gargoyle addition: the house turning into its own drawing over a chapter's hold. flat: at, the stretch of the
+   hold it takes; az, which way up the plan sits; tgt, the middle of the sheet; size, the height to fit, and w, the
+   width; fov, the lens it ends on; cut, the plan height. On a portrait phone, where the words fill the lower half,
+   tgtN, wN and syN place it above them. The camera rises to look straight down while it backs away and
+   the lens narrows, a dolly zoom, so the house keeps its size on screen as its perspective goes flat. The walls
+   drop to the plan height and the light and colour give way to lines (draw). */
+function flatten(c, F, p, asp) {
+  const f = smooth(ss(F.at[0], F.at[1], p));
+  if (f <= 0) return c;
+  const v = [c.eye[0] - c.tgt[0], c.eye[1] - c.tgt[1], c.eye[2] - c.tgt[2]], d0 = Math.hypot(v[0], v[1], v[2]);
+  const az0 = Math.atan2(v[0], v[2]), pt0 = Math.asin(v[1] / d0);
+  let da = F.az * RAD - az0; while (da > PI) da -= 2 * PI; while (da < -PI) da += 2 * PI;
+  const t0 = Math.tan(c.fov / 2), t1 = Math.tan(F.fov * RAD / 2), S0 = 2 * d0 * t0, S1 = Math.max(F.size, lerp(F.w, F.wN || F.w, c.nw) / asp);
+  const tf = t0 * Math.pow(t1 / t0, f), d = S0 * Math.pow(S1 / S0, f) / 2 / tf, a = az0 + da * f, pt = lerp(pt0, PI / 2 - .002, f);
+  const T = F.tgtN ? lerp3(F.tgt, F.tgtN, c.nw) : F.tgt, tgt = T ? lerp3(c.tgt, T, f) : c.tgt, eye = [tgt[0] + d * Math.cos(pt) * Math.sin(a), tgt[1] + d * Math.sin(pt), tgt[2] + d * Math.cos(pt) * Math.cos(a)];
+  return Object.assign({}, c, { eye, tgt, sy: F.syN != null ? lerp(c.sy, F.syN, f * c.nw) : c.sy, fov: 2 * Math.atan(tf), near: Math.max(.4, d * .75 - 25), far: d + 160, fogK: d0 / d,
+    cut: lerp(c.cut, F.cut, ss(.25, .75, f)), draw: ss(.5, 1, f) });
+}
+/* A path through points (Catmull-Rom, spaced by length), so a flight bends smoothly through doors and windows. */
+function pathAt(P, t) {
+  if (P.length < 3) return lerp3(P[0], P[P.length - 1], t);
+  const L = []; let tot = 0;
+  for (let i = 0; i < P.length - 1; i++) { const l = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1], P[i + 1][2] - P[i][2]); L.push(l); tot += l; }
+  let d = clamp(t, 0, 1) * tot, i = 0; while (i < L.length - 1 && d > L[i]) { d -= L[i]; i++; }
+  const u = L[i] ? d / L[i] : 0, a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], e = P[Math.min(P.length - 1, i + 2)], u2 = u * u, u3 = u2 * u;
+  return [0, 1, 2].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - e[j]) * u2 + (3 * b[j] - a[j] - 3 * c[j] + e[j]) * u3));
+}
+/* Between two cameras: the eye along the path, the aim and the framing eased, the lens zoomed evenly (in the
+   tangent of its half angle), and with walk the aim swings to where the camera is heading while it travels. */
+/* Aim between two points by turning: yaw the short way round, pitch and distance evenly, so a camera can turn its
+   back on one thing to face another without the aim passing through the lens. */
+function aim(eye, ta, tb, w) {
+  const da = [ta[0] - eye[0], ta[1] - eye[1], ta[2] - eye[2]], db = [tb[0] - eye[0], tb[1] - eye[1], tb[2] - eye[2]];
+  const la = Math.hypot(...da) || 1, lb = Math.hypot(...db) || 1, ya = Math.atan2(da[0], da[2]);
+  let dy = Math.atan2(db[0], db[2]) - ya; while (dy > PI) dy -= 2 * PI; while (dy < -PI) dy += 2 * PI;
+  const y = ya + dy * w, p = lerp(Math.asin(clamp(da[1] / la, -1, 1)), Math.asin(clamp(db[1] / lb, -1, 1)), w), l = lerp(la, lb, w);
+  return [eye[0] + Math.sin(y) * Math.cos(p) * l, eye[1] + Math.sin(p) * l, eye[2] + Math.cos(y) * Math.cos(p) * l];
+}
+function blend(a, b, t, via, walk, turn) {
+  const pts = via ? [a.eye, ...via, b.eye] : [a.eye, b.eye], eye = pathAt(pts, t);
+  let tgt = turn ? aim(eye, a.tgt, b.tgt, smooth(t)) : lerp3(a.tgt, b.tgt, t);
+  if (walk) { const ah = pathAt(pts, Math.min(1, t + .08)), dx = ah[0] - eye[0], dz = ah[2] - eye[2], l = Math.hypot(dx, dz);
+    const w = ss(.04, .26, t) * (1 - ss(.7, .94, t));
+    if (l > 1e-3 && w > 0) tgt = aim(eye, tgt, [eye[0] + dx / l * 4, eye[1] - .12, eye[2] + dz / l * 4], w); }
+  const ta = Math.tan(a.fov / 2), tb = Math.tan(b.fov / 2);
+  return { eye, tgt, fov: 2 * Math.atan(ta * Math.pow(tb / ta, t)), sx: lerp(a.sx, b.sx, t), sy: lerp(a.sy, b.sy, t),
+    cut: lerp(a.cut, b.cut, t), env: lerp(a.env, b.env, t), clay: lerp(a.clay, b.clay, t),
+    draw: lerp(a.draw || 0, b.draw || 0, t), fogK: lerp(a.fogK || 1, b.fogK || 1, t), near: Math.min(a.near || .4, b.near || .4), focus: lerp(a.focus || 10, b.focus || 10, t), dof: lerp(a.dof || 0, b.dof || 0, t) };
+}
+/* A chapter's hold as keyframes: its own shot (resting DW0, drifting), then each beat (moving MV, resting DW and
+   easing a few centimetres closer while it rests). Returns the camera with beat (the keyframe in view), bw (how
+   squarely: 1 at rest, 0 mid-move) and x, the position along the hold in those units. */
+const DW0 = .8, DW = 1, MV = 1.1;
+function beatCam(b, base, k) {
+  const e0 = b.eye || lerp3(base.eye, b.tgt, b.push || .75), eye = lerp3(e0, b.tgt, .045 * k);
+  const d = Math.hypot(eye[0] - b.tgt[0], eye[1] - b.tgt[1], eye[2] - b.tgt[2]);
+  /* sizeN: the height to fit on a portrait phone, where only the top half shows above the words */
+  const size = b.sizeN ? lerp(b.size, b.sizeN, base.nw || 0) : b.size;
+  const fov = b.fov ? b.fov * RAD : 2 * Math.atan(size / 2 / Math.hypot(e0[0] - b.tgt[0], e0[1] - b.tgt[1], e0[2] - b.tgt[2]));
+  /* on a phone the words fill the lower half, so a close-up sits higher in the frame */
+  return Object.assign({}, base, { eye, tgt: b.tgt, fov, near: Math.min(.4, d * .25), focus: d, dof: b.dof != null ? b.dof : b.fov ? .35 : 1, cut: b.cut != null ? b.cut : base.cut, sy: base.sy + .16 * (base.nw || 0) });
+}
+function holdLen(sh) { return sh.beats ? DW0 + sh.beats.length * (MV + DW) : 1; }
+/* where along the hold (0 to 1) keyframe i rests, for a scroll that jumps to it */
+export function beatP(sh, i) { return !sh.beats ? .5 : i <= 0 ? DW0 * .5 / holdLen(sh) : (DW0 + (i - 1) * (MV + DW) + MV + DW * .5) / holdLen(sh); }
+function holdCam(sh, p, asp) {
+  if (!sh.beats) return Object.assign(shotCam(sh, p, asp), { beat: 0, bw: 1, x: p });
+  const n = sh.beats.length, T = holdLen(sh), x = clamp(p, 0, 1) * T, base = shotCam(sh, 1, asp);
+  const cam = (i, k) => i === 0 ? Object.assign(shotCam(sh, k, asp), { focus: 10, dof: 0 }) : beatCam(sh.beats[i - 1], base, k);
+  if (x <= DW0) return Object.assign(cam(0, x / DW0), { beat: 0, bw: 1, x });
+  const y = x - DW0, i = Math.min(n - 1, Math.floor(y / (MV + DW))), r = y - i * (MV + DW);
+  if (r >= MV) return Object.assign(cam(i + 1, (r - MV) / DW), { beat: i + 1, bw: 1, x });
+  const t = smooth(r / MV), c = blend(cam(i, 1), cam(i + 1, 0), t, sh.beats[i].via, 0, sh.beats[i].turn);
+  return Object.assign(base, c, { beat: t < .5 ? i : i + 1, bw: Math.abs(t * 2 - 1), x });
+}
+/* A device worked by the scroll in beat i: 0 before the move in, 1 once it has done its work. */
+function scrubAt(sh, i, x) {
+  const b = sh.beats[i], s0 = DW0 + i * (MV + DW), at = v => s0 + MV + v * DW + (v < 0 ? v * (MV - DW) : 0);
+  return ss(at(b.scrub[1]), at(b.scrub[2]), x);
+}
+function rotAbout(p, c, a) { const s = Math.sin(a), k = Math.cos(a), x = p[0] - c[0], z = p[2] - c[2]; return [c[0] + x * k + z * s, p[1], c[2] - x * s + z * k]; }
+
+export async function story(stage, line, signal) {
+  const L = lifetime(signal);
+  /* The scene draws into a canvas of its own, made here and removed when the story ends, so a story started again
+     on the same stage (a remount, a hot reload) never inherits a context the last one released. If the GPU drops
+     the context while the story runs, the page falls back to its sky alone rather than a frozen frame. */
+  const canvas = document.createElement('canvas'); canvas.className = 'hm-stage__scene';
+  stage.prepend(canvas); L.add(() => { canvas.remove(); stage.classList.remove('ready'); });
+  L.on(canvas, 'webglcontextlost', e => { if (!L.dead) { e.preventDefault(); document.documentElement.classList.add('no3d'); } });
+  const E = await boot(canvas, {}, L);
+  if (!E) { if (!L.dead) document.documentElement.classList.add('no3d'); return null; }
+  E.setRing(280, -10, 98, 6);
+  const villa = buildVilla(E), rig = deviceRig(E, villa, {}), D = rig.D;
+  const names = line.shots, shots = names.map(n => SHOTS[n] || SHOTS.hero), idx = n => names.indexOf(n);
+  const marks = [...stage.querySelectorAll('[data-mark]')].map(el => ({ el, ch: idx(el.dataset.ch), k: el.dataset.mark, a: ANCHORS[el.dataset.mark], shown: null,
+    n: el.classList.contains('hm-mark--n'), fixL: el.classList.contains('hm-mark--l'), left: el.classList.contains('hm-mark--l'), also: el.hasAttribute('data-also'), pw: 0 }));
+  /* each toured chapter's rows, one per device, lit while the camera rests on it; a row is also a way to go there */
+  const rows = line.chapters.map(ch => [...ch.querySelectorAll('[data-beat]')]);
+  let rowOn = '';
+  rows.forEach((list, i) => list.forEach(el => L.on(el, 'click', () => {
+    const sh = shots[i], j = sh && sh.beats ? sh.beats.findIndex(b => b.k === el.dataset.beat) : -1;
+    if (j < 0 || !line.hold) return; const [a, b] = line.hold(i);
+    window.scrollTo({ top: a + (b - a) * beatP(sh, j + 1), behavior: reduce ? 'auto' : 'smooth' });
+  })));
+  const st = { dirty: true, ripple: true, vis: true }, reduce = REDUCE();
+  let intro = reduce || E.soft || scrollY > 8 ? 1 : 0, active = -1, last = '', first = true;
+  /* focus: the system a visitor points at (or the next in the cycle) in a chapter that lists systems */
+  let focus = null, hover = false, cycleT = 0, cycleI = -1, leanW = 0, leanP = [0, 0, 0], slideV = -1, doorV = -1;
+  const OFF = {}; for (const k in rig.st) OFF[k] = 0;
+  const apply = () => { const sh = shots[active] || {}; rig.set(Object.assign({}, OFF, sh.on, focus ? { [focus]: 1 } : null)); st.dirty = true; };
+  const setFocus = k => {
+    if (k === focus) return; focus = k; apply();
+    const ch = line.chapters[active]; if (ch) ch.querySelectorAll('[data-k]').forEach(el => el.classList.toggle('on', el.dataset.k === k));
+    for (const m of marks) m.el.classList.toggle('on', m.ch === active && m.k === k);
+  };
+  line.chapters.forEach((ch, i) => { if (!shots[i] || !shots[i].cycle) return;
+    ch.querySelectorAll('[data-k]').forEach(el => {
+      const on = () => { if (active !== i) return; hover = true; setFocus(el.dataset.k); }, off = () => { hover = false; cycleT = 0; };
+      L.on(el, 'pointerenter', on); L.on(el, 'focusin', on); L.on(el, 'pointerleave', off); L.on(el, 'focusout', off);
+    }); });
+  function camAt(v, asp) {
+    const A = shots[v.i], B = shots[Math.min(v.i + 1, shots.length - 1)], a = holdCam(A, v.u > 0 ? 1 : v.p, asp);
+    let c = a;
+    if (v.u > 0) { const b = holdCam(B, 0, asp); c = Object.assign(blend(a, b, v.u, B.via, B.walk), { beat: -1, bw: 0, x: 0 }); }
+    if (intro < 1 && v.i === 0) c = Object.assign({}, c, { eye: rotAbout(c.eye, c.tgt, (1 - smooth(intro)) * 34 * RAD) });
+    const q = Math.max(0, 1 - Math.abs(v.s - active) / .5), lean = ((shots[active] || {}).lean || 0) * leanW * q;
+    if (lean > 0) c = Object.assign({}, c, { tgt: lerp3(c.tgt, leanP, lean), eye: lerp3(c.eye, leanP, lean * .42) });
+    return c;
+  }
+  /* Labels follow their points. Words that would run off the right edge go to the left of the point, and a worded
+     label that would cover one placed before it stays hidden (chips may touch), so on a small screen the later ones
+     give way. */
+  /* Which labels a chapter shows now: in a toured chapter, all of them on its own shot and only the device in
+     close-up on a beat (none mid-move); elsewhere, every label while the chapter is near. */
+  const beatKeys = b => b ? [b.k, ...(b.also || [])] : [];
+  const narrow = window.matchMedia('(max-width: 980px)');
+  function shown(m, v, cam) {
+    const sh = shots[m.ch];
+    /* on a phone the lit row names the device in close-up, and a label would land on the words */
+    if (narrow.matches && sh && sh.beats && v.i === m.ch && v.u === 0 && cam.beat > 0) return false;
+    if (!sh || !sh.beats) return Math.abs(v.s - m.ch) < .34;
+    if (v.i === m.ch - 1) return v.u > .8;
+    if (v.i !== m.ch) return false;
+    if (v.u > 0) return v.u < .2 && beatKeys(sh.beats[sh.beats.length - 1]).includes(m.k);
+    if (cam.beat === 0) return !m.also;
+    return cam.bw > .55 && beatKeys(sh.beats[cam.beat - 1]).includes(m.k);
+  }
+  function place(v, cam) {
+    const w = canvas.clientWidth, h = canvas.clientHeight, boxes = [];
+    for (const m of marks) {
+      let ok = false;
+      if (m.a && shown(m, v, cam)) { const A = m.k === 'lock' && villa.lock && villa.lock.anchor ? villa.lock.anchor() : m.a;
+        const p = E.project(A.p), a = A.p, e = cam.eye, dx = e[0] - a[0], dy = e[1] - a[1], dz = e[2] - a[2];
+        let f = (dx * A.n[0] + dy * A.n[1] + dz * A.n[2]) / Math.hypot(dx, dy, dz); if (A.two) f = Math.abs(f);
+        ok = !!p && f > .12 && p.x > 16 && p.x < w - 16 && p.y > 84 && p.y < h - 24;
+        if (p) m.el.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)';
+        if (ok && !m.n) {
+          const pin = m.el.firstElementChild, pw = m.pw || (m.pw = pin.offsetWidth), ph = pin.offsetHeight || 30;
+          if (!m.fixL) { const left = p.x + pw - 15 > w - 12; if (left !== m.left) { m.left = left; m.el.classList.toggle('hm-mark--l', left); } }
+          const x0 = m.left ? p.x + 15 - pw : p.x - 15, b = [x0 + 6, p.y - ph / 2 + 2, x0 + pw - 6, p.y + ph / 2 - 2];
+          if (boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) ok = false; else boxes.push(b);
+        } }
+      if (ok !== m.shown) { m.shown = ok; m.el.classList.toggle('off', !ok); }
+    }
+  }
+  onVis(stage, vis => { st.vis = vis; if (vis) st.dirty = true; }, L);
+  run(E, dt => {
+    const v = line.read(); let moving = rig.step(dt);
+    if (intro < 1) { intro = Math.min(1, intro + dt / 1.8); moving = true; }
+    if (v.active !== active) { active = v.active; focus = null; cycleI = -1; cycleT = 1e9; hover = false; apply();
+      line.chapters.forEach(ch => ch.querySelectorAll('[data-k].on').forEach(el => el.classList.remove('on'))); marks.forEach(m => m.el.classList.remove('on')); }
+    const sh = shots[active] || {}, near = Math.abs(v.s - active) < .25;
+    if (sh.cycle && near && !hover && !reduce) { cycleT += dt; if (cycleT > 2.8) { cycleT = 0; cycleI = (cycleI + 1) % sh.cycle.length; setFocus(sh.cycle[cycleI]); } }
+    if (!sh.cycle && focus) setFocus(null);
+    const tw = sh.lean && focus && ANCHORS[focus] ? 1 : 0;
+    if (tw) { const fp = ANCHORS[focus].p, kk = Math.min(1, dt * 2.4); leanP = leanW < .01 ? fp.slice() : lerp3(leanP, fp, kk); }
+    if (Math.abs(tw - leanW) > .001) { leanW += (tw - leanW) * Math.min(1, dt * 2.4); moving = true; } else if (tw && Math.hypot(leanP[0] - ANCHORS[focus].p[0], leanP[2] - ANCHORS[focus].p[2]) > .01) moving = true;
+    if (D.climate.spin(dt)) moving = true;
+    const key = v.s.toFixed(5) + v.p.toFixed(4) + v.k.toFixed(4) + canvas.clientWidth + 'x' + canvas.clientHeight;
+    if (key !== last) { last = key; moving = true; }
+    return moving;
+  }, () => {
+    const v = line.read(), asp = canvas.clientWidth / Math.max(1, canvas.clientHeight), cam = camAt(v, asp);
+    E.setSky(v.k); E.setPage(v.sky); E.setCut(cam.cut, Math.min(3.02, cam.cut)); E.setEnv(cam.env, cam.clay);
+    /* scrubbed devices follow the scroll itself: the glass slides open as the camera comes in */
+    let sv = 0; shots.forEach((s, i) => { if (s.scrub === 'slide') sv = Math.max(sv, ss(.25, .85, 1 - Math.min(1, Math.abs(v.s - i)))); });
+    if (sv !== slideV) { slideV = sv; D.slide.set(smooth(sv)); E.shadowDirty = true; }
+    /* devices the tour works with the scroll: off as the camera comes in, working while it rests on them, done once
+       it leaves; elsewhere each follows its chapter (the front door's leaf has its own hold) */
+    const held = {};
+    shots.forEach((s, i) => { if (!s.beats) return; s.beats.forEach((b, j) => { if (!b.scrub) return; const k = b.scrub[0];
+      if (v.i === i) held[k] = v.u > 0 ? (b.scrub[3] ? 1 + ss(0, .3, v.u) : 1) : scrubAt(s, j, cam.x); else if (v.i === i - 1 && v.u > 0) held[k] = 0; else if (!(k in held)) held[k] = null; }); });
+    for (const k in held) {
+      if (k === 'door') { const dh = held[k] == null ? null : smooth(held[k]); if (dh !== doorV) { doorV = dh; D.door.hold(dh); E.shadowDirty = true; } }
+      else rig.hold(k, held[k]);
+    }
+    /* the row of the device in view */
+    const sh = shots[v.i], on = v.u === 0 && sh && sh.beats && cam.beat > 0 ? v.i + ':' + sh.beats[cam.beat - 1].k : '';
+    if (on !== rowOn) { rowOn = on; rows.forEach((list, i) => list.forEach(el => el.classList.toggle('on', on === i + ':' + el.dataset.beat))); }
+    /* a phone's words sit over the lower half: the drawing's lines stop just above them */
+    if (cam.draw > 0 && narrow.matches) { const b = line.chapters[v.active] && line.chapters[v.active].querySelector('.hm-ch__body');
+      if (b) { const cr = canvas.getBoundingClientRect(), br = b.getBoundingClientRect(); cam.mask = clamp(1 - (br.top - cr.top - 20) / Math.max(1, cr.height), 0, 1); } }
+    E.render(cam); place(v, cam);
+    if (first) { first = false; stage.classList.add('ready'); }
+  }, st, L);
+  return { engine: E, rig, dispose: () => L.kill() };
 }
 
 export { M4, Geo, MODELS };
