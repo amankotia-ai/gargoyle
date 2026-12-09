@@ -59,7 +59,8 @@ export const ROOM_VIEWS: Array<View & { name: string; on: DeviceMap }>;
 export interface StoryLine {
   shots: string[];
   chapters: HTMLElement[];
-  read(): { i: number; u: number; s: number; p: number; k: number; sky: [number, number, number]; active: number };
+  /* sky: the page colour overhead; sky2: at the horizon (the scene's fog runs between them) */
+  read(): { i: number; u: number; s: number; p: number; k: number; sky: [number, number, number]; sky2?: [number, number, number]; active: number };
   /* chapter i's hold, in document scroll positions, so a row can scroll to its close-up */
   hold?(i: number): [number, number];
 }

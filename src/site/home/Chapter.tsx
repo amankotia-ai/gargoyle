@@ -4,17 +4,19 @@ import { skyAt, skyCss, type Chapter as ChapterDef } from './storyline';
 /* The home page's chapters, top to bottom, and the moment of the day each one is set in (0 noon, 1 night).
    The camera for each lives in the scene kit (SHOTS in scene/house-scene.js, by the same name). veil is the wash
    behind the words on the side of the screen they sit on: none over the hero, whose words are centred over the
-   open sky above the house. The estimate closes the story, as the house turns into its own plan. */
+   open sky above the house. After the garden the day is over and the page is about the service. The last light
+   leaves the horizon over the closing chapters (the sky's stops are in storyline.ts) and the estimate closes the story on the
+   Night page itself, as the house turns into its own plan. */
 export const CHAPTERS: ChapterDef[] = [
   { shot: 'hero', time: 0, veil: 0 },
   { shot: 'systems', time: 0.12, veil: 1 },
   { shot: 'entrance', time: 0.38, veil: 1 },
   { shot: 'living', time: 0.62, veil: 1 },
   { shot: 'bedroom', time: 0.86, veil: 1 },
-  { shot: 'garden', time: 1, veil: 1 },
+  { shot: 'garden', time: 0.92, veil: 1 },
   { shot: 'process', time: 1, veil: 1 },
-  { shot: 'proof', time: 1, veil: 1 },
-  { shot: 'journal', time: 1, veil: 1 },
+  { shot: 'proof', time: 0.93, veil: 1 },
+  { shot: 'journal', time: 0.97, veil: 1 },
   { shot: 'plan', time: 1, veil: 1 },
 ];
 

@@ -17,7 +17,9 @@ import Journal from './Journal';
    adds its own canvas to the stage when it starts, so the prerendered page carries the sky and no empty canvas. The storyline
    turns scroll into chapter, flight and time of day and paints the sky; the scene kit reads it each frame to fly
    the camera, turn noon to night, dissolve and return the surroundings, open the roof, and switch the systems.
-   Everything readable is plain HTML in the chapters, so it is in the prerendered page and paints first. */
+   Everything readable is plain HTML in the chapters, so it is in the prerendered page and paints first.
+   Holds are for reading and flights are for watching: while the camera flies between two chapters their words
+   and the wash step aside (storyline). */
 if (typeof window !== 'undefined') loadKit();
 
 /* Labels pinned to the house. A room chapter's labels name its devices by type; also, a second label that shows
@@ -45,14 +47,30 @@ export default function Story() {
         .then((kit) => { if (!ac.signal.aborted) return kit.story(stage, line, ac.signal); })
         .catch((e) => { console.warn('[house-scene]', e); document.documentElement.classList.add('no3d'); });
     }
-    return () => { ac.abort(); line.dispose(); };
+
+    /* A link to a chapter (the hero's invitation to scroll): the next chapter along is a flight there, smooth, so
+       the camera's move is seen; any other is a cut. A toured chapter opens on its own shot, the rest with their
+       words in the middle of the screen. */
+    const go = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-goto]');
+      const i = a ? line.shots.indexOf(a.dataset.goto || '') : -1;
+      if (!a || i < 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      const [from, to] = line.hold(i), tour = line.chapters[i].classList.contains('hm-ch--tour');
+      const top = i === 0 ? 0 : tour ? from + 2 : (from + to) / 2, here = line.read().active;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (Math.abs(i - here) === 1 && !reduce) window.scrollTo({ top, behavior: 'smooth' });
+      else line.jump(top);
+    };
+    el.addEventListener('click', go);
+    return () => { ac.abort(); el.removeEventListener('click', go); line.dispose(); };
   }, []);
 
   return (
     <div className="hm-story" ref={root}>
       <div className="hm-stage" aria-hidden="true">
         <div className="hm-stage__veil"></div>
-        <div className="hm-marks">
+        <div className="hm-marks" data-tone="">
           {MARKS.map((m) => (
             <span className={`hm-mark off${m.n ? ' hm-mark--n' : ''}${m.side === 'l' ? ' hm-mark--l' : ''}`} key={`${m.ch}-${m.k}`} data-ch={m.ch} data-mark={m.k} data-also={m.also ? '' : undefined}>
               <span className="hm-mark__pin">{m.n ? <b>{m.n}</b> : <i></i>}<em>{m.label}</em></span>

@@ -240,11 +240,30 @@ function skyOf(g) {
   for (let j = 0; j < h / 4; j += 2) for (let i = 0; i < w; i += 4) { const p = (j * w + i) * 4; r += data[p]; gg += data[p + 1]; b += data[p + 2]; n++; }
   return [r / n / 255, gg / n / 255, b / n / 255];
 }
+/* One sheet for every sprite, so the scene can draw all its trees in a single call. Sprites stand in columns, a
+   clear margin between them so small copies (mip levels) do not bleed into each other; each sprite's box is
+   rewritten to its place on the sheet. */
+function sheetOf(sprites, pad = 32) {
+  const ks = Object.keys(sprites).sort((a, b) => sprites[b].h - sprites[a].h), H = sprites[ks[0]].h, cols = [], at = {};
+  for (const k of ks) {
+    const g = sprites[k]; let c = cols.find(q => q.w >= g.w && H - q.y >= g.h);
+    if (!c) { const l = cols[cols.length - 1]; c = { x: l ? l.x + l.w + pad : 0, w: g.w, y: 0 }; cols.push(c); }
+    at[k] = [c.x, c.y]; c.y += g.h + pad;
+  }
+  const l = cols[cols.length - 1], W = l.x + l.w, data = new Uint8Array(W * H * 4), boxes = {};
+  for (const k of ks) {
+    const g = sprites[k], [ax, ay] = at[k], b = g.box.uv;
+    for (let j = 0; j < g.h; j++) data.set(g.data.subarray(j * g.w * 4, (j + 1) * g.w * 4), ((ay + j) * W + ax) * 4);
+    boxes[k] = { asp: g.box.asp, uv: [(ax + b[0] * g.w) / W, (ay + b[1] * g.h) / H, (ax + b[2] * g.w) / W, (ay + b[3] * g.h) / H] };
+  }
+  return { w: W, h: H, data, boxes };
+}
 export function paintAll() {
   const sp = { birch: paintBirch(), broad: paintBroad(), spruce: paintSpruce(), clump: paintClump(), bush: paintBush() };
   const out = { grass: grab(paintGrass()), wood: grab(paintWood()), pano: grab(paintBackdrop(sp)), sprites: {} };
   out.skyRef = skyOf(out.pano);
-  for (const k in sp) { const g = grab(sp[k], true); g.box = bboxOf(g); out.sprites[k] = g; }
+  const cut = {}; for (const k in sp) { const g = grab(sp[k], true); g.box = bboxOf(g); cut[k] = g; }
+  out.sheet = sheetOf(cut); for (const k in cut) out.sprites[k] = { box: out.sheet.boxes[k] };
   return out;
 }
-export function transferables(out) { return [out.grass.data.buffer, out.wood.data.buffer, out.pano.data.buffer, ...Object.values(out.sprites).map(g => g.data.buffer)]; }
+export function transferables(out) { return [out.grass.data.buffer, out.wood.data.buffer, out.pano.data.buffer, out.sheet.data.buffer]; }

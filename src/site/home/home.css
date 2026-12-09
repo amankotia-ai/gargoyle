@@ -3,22 +3,30 @@
    from noon stone to the Night theme's stone) and the wash behind the words (--wash, --veil-o). Desktop rules sit above
    980px; below it the words move to the foot of the screen and the house to the top. */
 
-.hm-story { position: relative; --sky: var(--stone); --wash: var(--sky); --veil-o: 0; background: var(--sky); }
+.hm-story { position: relative; --sky: var(--stone); --sky2: var(--sky); --wash: var(--sky); --veil-o: 0; background: var(--sky); }
 /* The storyline turns the nav dark once the sky does; its words take the dark ink with it */
 .g-nav[data-theme] { color: var(--ink); }
 
 /* ---------- Stage: the house, the wash, the labels ---------- */
-.hm-stage { position: sticky; top: 0; z-index: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--sky); }
+/* The sky runs from its colour overhead (--sky) down to its colour at the horizon (--sky2); the scene's own fog
+   reads the same two colours, so the land fades into the sky at any height on the screen. */
+.hm-stage { position: sticky; top: 0; z-index: 0; height: 100vh; height: 100lvh; overflow: hidden; background: linear-gradient(to top, var(--sky2), var(--sky)); }
 .hm-stage__scene { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity var(--dur-scene); }
 .hm-stage.ready .hm-stage__scene { opacity: 1; }
-/* The wash keeps the words on the sky's own colour wherever they sit over the house */
+/* A cut to another chapter: the picture drops to the sky at once and dissolves back in */
+.hm-story.cut .hm-stage.ready .hm-stage__scene { opacity: 0; transition: none; }
+/* The wash keeps the words on the sky's own colour where they sit over the house, and no further: it is gone
+   before the middle of the screen, so the picture stays the larger part of every chapter */
 .hm-stage__veil {
   position: absolute; inset: 0; pointer-events: none; opacity: var(--veil-o);
   background: linear-gradient(90deg,
-    color-mix(in srgb, var(--wash) 94%, transparent) 0,
-    color-mix(in srgb, var(--wash) 84%, transparent) 28%,
-    color-mix(in srgb, var(--wash) 42%, transparent) 42%,
-    transparent 56%);
+    color-mix(in srgb, var(--wash) 88%, transparent) 0,
+    color-mix(in srgb, var(--wash) 80%, transparent) 13%,
+    color-mix(in srgb, var(--wash) 62%, transparent) 22%,
+    color-mix(in srgb, var(--wash) 38%, transparent) 30%,
+    color-mix(in srgb, var(--wash) 16%, transparent) 37%,
+    color-mix(in srgb, var(--wash) 4%, transparent) 42%,
+    transparent 46%);
 }
 .no3d .hm-stage__scene, .no3d .hm-marks { display: none; }
 
@@ -56,17 +64,20 @@
 }
 /* Before the storyline runs (the prerendered page, or no script), each chapter stands on its own moment's sky */
 .hm-story:not(.live) .hm-ch { background: var(--ch-sky); }
-.hm-ch__body { width: clamp(360px, 34vw, 540px); }
+.hm-ch__body { width: clamp(320px, 28vw, 430px); }
+/* While the camera flies between two chapters their words fade (storyline sets the opacity, frame by frame) */
+.hm-story.live .hm-ch__body { will-change: opacity; }
 
 .hm-ch__h {
-  font-size: clamp(44px, 4.9vw, 80px); font-weight: 500; line-height: .98; letter-spacing: -.045em; text-wrap: balance;
-  margin-bottom: var(--space-28);
+  font-size: clamp(40px, 4.2vw, 68px); font-weight: 500; line-height: .98; letter-spacing: -.045em; text-wrap: balance;
+  margin-bottom: var(--space-20);
 }
-.hm-ch__part { font-size: 15px; font-weight: 500; line-height: 1.4; border-top: 1px solid var(--ink); padding-top: 14px; margin-bottom: var(--space-72); }
-.hm-ch__kicker { display: flex; gap: var(--space-12); color: var(--slate); margin-bottom: var(--space-12); }
-.hm-ch__kicker span { color: var(--ink); }
+/* the rooms' shared heading names the part for a screen reader and the page outline; on screen each room speaks for itself */
+.hm-ch__part { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .hm-ch__sub { font-size: 15px; font-weight: 500; margin: var(--space-8) 0 var(--space-8); }
-.hm-ch .g-lead { max-width: 30ch; margin-bottom: var(--space-36); }
+.hm-ch .g-lead { max-width: 30ch; margin-bottom: var(--space-28); }
+/* beside the house the line under a title is a caption, not a second headline */
+.hm-ch:not(.hm-ch--hero) .g-lead { font-size: clamp(18px, 1.45vw, 21px); line-height: 1.38; letter-spacing: -.012em; }
 .hm-ch .g-spec { max-width: 440px; }
 .hm-ch .g-spec > div:first-child { border-top-color: var(--ink); }
 .hm-ch .g-btn { margin-top: var(--space-36); }
@@ -82,34 +93,45 @@
 .hm-ch--hero h1 { white-space: nowrap; font-size: clamp(44px, 5.4vw, 84px); }
 .hm-hero__lead { margin-top: var(--space-28); }
 .hm-ch--hero .hm-hero__lead > p { max-width: 46ch; margin: 0 auto; text-wrap: balance; }
+/* What to do next: the estimator's button, and the invitation to scroll beside it */
+.hm-hero__act { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--space-12) var(--space-20); margin-top: var(--space-28); }
+.hm-ch--hero .hm-hero__act .g-btn { margin-top: 0; }
 
-/* Systems: five ruled rows, number, name, the products; the one shown on the house is lit */
-.hm-sys { max-width: 460px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
+/* The five: ruled rows, number and name; the one shown on the house is lit */
+.hm-sys { max-width: 340px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .hm-sys li + li { border-top: 1px solid var(--line); }
-.hm-sys a { display: grid; grid-template-columns: var(--chip) 1fr auto; align-items: center; column-gap: var(--space-16); height: 58px; }
-.hm-sys .heading { font-size: 20px; }
-.hm-sys__codes { color: var(--slate); }
+.hm-sys a { display: grid; grid-template-columns: var(--chip) 1fr; align-items: center; column-gap: var(--space-16); height: 52px; }
+.hm-sys .heading { font-size: 19px; }
 .hm-sys li.on .g-num { background: var(--lamp); color: var(--on-lamp); }
+/* The systems take turns on the house: the rule under the one showing fills while its turn lasts, and stays full
+   while you point at one (the turn waits) */
+.hm-sys li { position: relative; }
+.hm-sys li::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--ink); transform: scaleX(0); transform-origin: 0 50%; }
+.hm-sys li.on::after { animation: hm-turn 2.8s linear both; }
+.hm-sys:hover li.on::after, .hm-sys:focus-within li.on::after { animation: none; transform: none; }
+@keyframes hm-turn { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* Room tours: the chapter runs as long as its close-ups need, and its words hold the middle of the screen while
    the camera moves from device to device. */
 .hm-ch--tour { align-items: start; min-height: calc(140vh + var(--beats) * 85vh); padding-bottom: var(--space-48); }
 .hm-ch--tour .hm-ch__body { position: sticky; top: max(var(--space-96), calc(50vh - 300px)); }
-.hm-ch--tour .g-lead { margin-bottom: var(--space-28); }
-/* The devices: number, type, what it does. The one in close-up is lit, the rest step back. */
-.hm-dev { max-width: 460px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
-.hm-dev li + li { border-top: 1px solid var(--line); }
+.hm-ch--tour .g-lead { margin-bottom: var(--space-24); }
+/* The devices, by name: a dot and a word each. The one in close-up is lit and says what it does; the rest step back. */
+.hm-dev { max-width: 400px; }
 .hm-dev button {
-  display: grid; grid-template-columns: var(--chip) 1fr; column-gap: var(--space-16); row-gap: 2px; align-items: center;
-  width: 100%; padding: 12px 0; text-align: left; color: inherit; font: inherit; background: none; border: 0; cursor: pointer;
+  display: grid; grid-template-columns: 8px 1fr; column-gap: 14px; align-items: center;
+  width: 100%; padding: 7px 0; text-align: left; color: inherit; font: inherit; background: none; border: 0; cursor: pointer;
   transition: opacity var(--dur-base);
 }
-.hm-dev__type { font-size: 20px; font-weight: 500; letter-spacing: -.02em; }
-.hm-dev__does { grid-column: 2; color: var(--slate); max-width: 36ch; }
-.hm-dev button.on .g-num { background: var(--lamp); color: var(--on-lamp); }
-.hm-dev:has(.on) button:not(.on) { opacity: .42; }
+.hm-dev button > i { width: 8px; height: 8px; border-radius: var(--radius-round); box-shadow: inset 0 0 0 1.5px var(--slate); transition: background var(--dur-quick), box-shadow var(--dur-quick); }
+.hm-dev button.on > i { background: var(--lamp); box-shadow: var(--shadow-ring); }
+.hm-dev__type { font-size: 17px; font-weight: 500; letter-spacing: -.015em; }
+.hm-dev__does { grid-column: 2; display: grid; grid-template-rows: 0fr; color: var(--slate); opacity: 0; transition: grid-template-rows var(--dur-reveal) var(--ease-swift), opacity var(--dur-base); }
+.hm-dev__does > span { overflow: hidden; max-width: 34ch; }
+.hm-dev button.on .hm-dev__does { grid-template-rows: 1fr; opacity: 1; }
+.hm-dev:has(.on) button:not(.on) { opacity: .5; }
 .hm-dev button:hover, .hm-dev button:focus-visible { opacity: 1; }
-.hm-dev button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.hm-dev button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 
 /* The estimate closes the story: the chapter runs long enough for the house to turn into its plan, and its words
    hold the screen while it does */
@@ -117,28 +139,30 @@
 .hm-ch--plan .hm-ch__body { position: sticky; top: max(var(--space-96), calc(50vh - 300px)); }
 
 /* How it works: the timeline turned upright beside the plan */
-.hm-rail { max-width: 440px; margin: var(--space-12) 0 0 5px; border-left: 1px solid var(--ink); }
-.hm-rail li { position: relative; display: grid; grid-template-columns: 34px 1fr; column-gap: var(--space-8); row-gap: 4px; padding: 0 0 var(--space-36) var(--space-24); }
+.hm-rail { max-width: 360px; margin: var(--space-12) 0 0 5px; border-left: 1px solid var(--ink); }
+.hm-rail li { position: relative; display: grid; row-gap: 4px; padding: 0 0 var(--space-28) var(--space-24); }
 .hm-rail li:last-child { padding-bottom: 0; }
 .hm-rail .dot { position: absolute; left: -6px; top: 6px; width: 11px; height: 11px; border-radius: var(--radius-round); background: var(--sky); box-shadow: inset 0 0 0 1.5px var(--ink); }
 .hm-rail li:last-child .dot { background: var(--lamp); box-shadow: var(--shadow-ring); }
-.hm-rail__n { grid-row: span 2; color: var(--slate); }
-.hm-rail b { font-size: 20px; font-weight: 500; letter-spacing: -.02em; }
+.hm-rail b { font-size: 19px; font-weight: 500; letter-spacing: -.02em; }
 .hm-rail li > span:last-child { color: var(--slate); max-width: 30ch; }
 
-/* Proof: the stat grid, smaller figures, two by two beside the house */
-.hm-ch--proof .hm-ch__body { width: clamp(360px, 44vw, 660px); }
-.hm-stats { row-gap: var(--space-48); }
-.hm-stats .g-val { margin: var(--space-24) 0 var(--space-12); }
-.hm-stats .g-val strong { font-size: clamp(48px, 4.6vw, 76px); }
-.hm-stats .g-val span { font-size: 19px; }
+/* Proof: four figures, two by two beside the house, on hairlines */
+.hm-ch--proof .hm-ch__body { width: clamp(360px, 38vw, 560px); }
+.hm-stats { row-gap: var(--space-36); }
+.hm-stats li { border-top-color: var(--line); padding-top: var(--space-20); }
+.hm-stats .g-val { margin: 0 0 var(--space-12); }
+.hm-stats .g-val strong { font-size: clamp(44px, 4vw, 64px); }
+.hm-stats .g-val span { font-size: 17px; }
+.hm-stats h3 { font-size: 17px; margin-bottom: 4px; }
+.hm-stats p { max-width: 26ch; }
 
 /* Journal: posts as text links on rules (tag, title) */
-.hm-journal { max-width: 480px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
+.hm-journal { max-width: 420px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .hm-journal li + li { border-top: 1px solid var(--line); }
-.hm-journal a { display: block; padding: 14px 0 20px; }
+.hm-journal a { display: block; padding: 12px 0 16px; }
 .hm-journal__tag { display: block; margin-bottom: 4px; color: var(--slate); }
-.hm-journal h3 { font-size: 20px; }
+.hm-journal h3 { font-size: 18px; }
 .hm-journal a:hover h3, .hm-journal a:focus-visible h3 { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
 .hm-journal__all { margin-top: var(--space-28); }
 
@@ -156,21 +180,17 @@
   .hm-ch--tour .hm-ch__body { top: auto; bottom: var(--space-48); }
   .hm-ch--plan { align-items: end; min-height: 210svh; }
   .hm-ch--plan .hm-ch__body { top: auto; bottom: var(--space-48); }
-  /* the part title would sit over the close-ups; it stays for screen readers */
-  .hm-ch--tour .hm-ch__part { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; padding: 0; border: 0; }
-  /* on a phone only the device in view says what it does */
-  .hm-dev button { padding: 9px 0; }
-  .hm-dev__type { font-size: 17px; }
-  .hm-dev__does { display: none; font-size: 15px; }
-  .hm-dev button.on .hm-dev__does { display: block; }
+  .hm-dev button { padding: 6px 0; }
+  .hm-dev__type { font-size: 16px; }
+  .hm-dev__does { font-size: 15px; }
   .hm-ch__body, .hm-ch--proof .hm-ch__body { width: 100%; }
-  .hm-ch__h { font-size: 40px; margin-bottom: var(--space-20); }
-  .hm-ch__part { margin-bottom: var(--space-40); }
-  .hm-ch .g-lead { font-size: 19px; margin-bottom: var(--space-28); }
+  .hm-ch__h { font-size: 36px; margin-bottom: var(--space-16); }
+  .hm-ch .g-lead, .hm-ch:not(.hm-ch--hero) .g-lead { font-size: 17px; margin-bottom: var(--space-20); }
   .hm-ch--hero { min-height: 100svh; align-items: start; padding-top: var(--space-96); }
   .hm-ch--hero h1 { white-space: normal; }
   .hm-hero__lead { margin-top: var(--space-20); }
   .hm-hero__lead > p { font-size: 19px; }
+  .hm-hero__act { margin-top: var(--space-20); }
   .hm-stats { grid-template-columns: 1fr 1fr; row-gap: var(--space-28); }
   .hm-stats .g-val strong { font-size: 44px; }
   .hm-stats .g-val span { font-size: 15px; }
@@ -178,7 +198,6 @@
   .hm-mark__pin { font-size: 13px; }
 }
 @media (max-width: 560px) {
-  .hm-sys__codes { display: none; }
   /* two by two even on a phone, so the proof stays one screen tall and the house shows above it */
   .hm-stats { column-gap: var(--space-16); }
   .hm-stats .g-val strong { font-size: 36px; }
