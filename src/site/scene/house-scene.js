@@ -2024,11 +2024,13 @@ export async function story(stage, line, signal) {
   /* The house is drawn live (live/live.js): both storeys, furnished, in their garden, modelled, planted and lit in
      three.js, on a canvas laid over this one and seen through this camera, with the sun or the moon and the house's
      own lamps as the story sets them. It weighs some 18 MB, so it is fetched once the page has loaded and is idle,
-     and only on a wide screen with a real GPU and no request to save data (?live=1 forces it, ?live=0 leaves it
-     out); until it is ready, and on a phone, this engine draws the house. The last chapter's plan is a drawing,
-     which this engine makes: the live house gives way to it over the flight there. */
+     and only on a device bigger than a phone, with a real GPU and no request to save data (?live=1 forces it,
+     ?live=0 leaves it out); until it is ready, and on a phone, this engine draws the house. A phone is told by its
+     screen, not by the window: a computer's window made narrow still gets the live house. The last chapter's plan
+     is a drawing, which this engine makes: the live house gives way to it over the flight there. */
   const PLAN = idx('plan'), qLive = new URLSearchParams(location.search).get('live'), nav = navigator;
-  const liveOK = names.length > 1 && !E.soft && qLive !== '0' && (qLive === '1' || (window.matchMedia('(min-width: 981px)').matches
+  const notPhone = Math.min(screen.width, screen.height) >= 600;
+  const liveOK = names.length > 1 && !E.soft && qLive !== '0' && (qLive === '1' || (notPhone
     && !(nav.connection && nav.connection.saveData) && !((nav.deviceMemory || 8) < 4)));
   const liveWeight = v => { if (PLAN < 0) return 1; const d = v.s - PLAN; return d <= -1 ? 1 : d >= 0 ? 0 : 1 - ss(.5, .92, 1 + d); };
   let liveP = null, liveS = null, liveA = 0, stillAt = 0, loaded = document.readyState === 'complete', liveLost = false;
