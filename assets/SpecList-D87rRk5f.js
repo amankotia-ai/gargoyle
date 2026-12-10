@@ -1,0 +1,1 @@
+import{j as s}from"./index-CltU6rqN.js";function d({rows:e,strong:i,className:n}){const t=["g-spec",i?"g-spec--first-strong":"",n??""].filter(Boolean).join(" ");return s.jsx("dl",{className:t,children:e.map(([r,c])=>s.jsxs("div",{children:[s.jsx("dt",{children:r}),s.jsx("dd",{children:c})]},r))})}export{d as S};

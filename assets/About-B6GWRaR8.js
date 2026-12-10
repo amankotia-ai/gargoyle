@@ -1,0 +1,57 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/house-scene-DfX5UN08.js","assets/index-CltU6rqN.js","assets/index-C94a690C.css"])))=>i.map(i=>d[i]);
+import{r as h,_ as u,j as e,H as b,L as g}from"./index-CltU6rqN.js";const x={title:"About Gargoyle: Apple Home specialists from Siliguri",description:"Gargoyle designs, installs and looks after Apple Home systems from Siliguri, for houses in North Bengal and Sikkim and homes across India. Apple Home only, with no third-party cloud."},p={h1:"Apple Home, from Siliguri.",lead:"We design, install and look after Apple Home systems for houses in North Bengal and Sikkim, and for homes across India.",leadMute:"Apple Home only: no Alexa, no Google, no third-party cloud."},r={h2:"One platform, done properly.",lead:"Most installers mix ecosystems and pick devices by margin.",leadMute:"We work only within Apple Home, and only fit devices we have tested ourselves.",points:[{title:"Built for Indian houses",text:"Every device we fit is rated for Indian supply, 230 V at 50 Hz, never one made for 110 V markets. We plan for no-neutral wiring, common in older houses."},{title:"Private by design",text:"Commands and camera footage stay on your devices and in your iCloud. HomeKit Secure Video never leaves your account."},{title:"Works when the internet drops",text:"Automations run on the hubs in your house, not on a vendor’s server. Lights, locks and climate keep working offline."}]},n={h2:"Home is North Bengal.",lead:"Siliguri is where we started and where we are quickest.",leadMute:"We also travel for larger installs across India.",rows:[{k:"01",title:"Siliguri and North Bengal",text:"On-site consultations, same-week installations and follow-up in person, across Darjeeling, Jalpaiguri and the Gangtok belt."},{k:"02",title:"Across India",text:"Design happens remotely. We travel to install, usually for a 2BHK or larger, on dates set in advance. Support stays remote."},{k:"03",title:"Where we cannot travel",text:"We design the system, ship the hardware and guide your electrician through the installation on a video call."}]},l={h2:"Looked after for life.",lead:"Before we leave, everyone in the house learns the Home app and Siri.",leadMute:"Then a WhatsApp group stays open for help, changes and new devices.",stats:[{cat:"Response",fig:"4",unit:"hours",title:"Help on WhatsApp",text:"Active issues get a reply in under four hours, for as long as you own the system."},{cat:"Privacy",fig:"0",unit:"third-party clouds",title:"Apple Home only",text:"No Alexa, no Google. Everything runs on Apple’s end-to-end encrypted framework."},{cat:"Control",fig:"1",unit:"app",title:"The Home app you have",text:"Lights, locks, shades and cameras in the app already on your iPhone, Watch and Mac."},{cat:"Support",fig:"24/7",unit:"",title:"Updates and expansion",text:"Firmware guidance, new devices and automation changes, long after the installers leave."}]},t={heading:["How it","works"],steps:[{name:"Site visit",line:"We walk the house with you and note every room."},{name:"Design and quote",line:"A written plan of every room and an itemised quote, before any work starts."},{name:"Installation",line:"Fitted and tested room by room, then shown to everyone at home."},{name:"Looked after",line:"Help on WhatsApp for as long as you own it."}],startHeading:"Where to start",startLine:"On this site it takes three short steps, and the price is on screen before you speak to anyone.",flow:["Estimate","Choose a plan","Book a visit"]},i={h2:"Built, then lived in.",lead:"Real installs, shown with the owners’ permission.",leadMute:"The three below are samples for now.",cards:[{n:"01",name:"Hill house",model:"villa",ratio:"1 / 1",cols:"1 / 6"},{n:"02",name:"Tea estate bungalow",model:"bungalow",ratio:"3 / 4",cols:"6 / 10"},{n:"03",name:"Town apartment",model:"apartment",ratio:"4 / 5",cols:"10 / 13"}],note:"Sample projects. Replace with real installs, with the owners’ permission, before launch."},j=`
+.ab-s { padding: var(--section) var(--margin) 0; }
+.ab-s--cream { background: var(--cream); padding-bottom: var(--section); margin-top: var(--section); }
+.ab-s--cream + .ab-s { padding-top: var(--section); }
+.ab-s--last { padding-bottom: var(--section); }
+.ab-top { padding-top: var(--space-144); }
+.ab-top .g-head { margin-bottom: 0; }
+.ab-top h1 { grid-column: 1 / 9; }
+
+.ab-points { row-gap: var(--space-40); }
+.ab-points > li { grid-column: span 4; border-top: 1px solid var(--ink); padding-top: 14px; }
+.ab-points h3 { margin-bottom: 8px; }
+.ab-points p { color: var(--slate); max-width: 34ch; }
+
+.ab-area { border-top: 1px solid var(--ink); }
+.ab-area > li { align-items: baseline; padding: 20px 0 28px; border-top: 1px solid var(--line); }
+.ab-area > li:first-child { border-top: 0; }
+.ab-area .k { grid-column: 1 / 2; color: var(--slate); }
+.ab-area h3 { grid-column: 2 / 6; }
+.ab-area p { grid-column: 6 / 11; color: var(--slate); max-width: 52ch; }
+
+.ab-proof { align-items: start; }
+.ab-proof > .g-lead { grid-column: 1 / 5; max-width: 22ch; position: sticky; top: 112px; }
+.ab-proof > .g-stats { grid-column: 5 / 13; }
+
+.ab-start { margin-top: var(--space-96); align-items: start; }
+.ab-start > h3 { grid-column: 1 / 4; }
+.ab-start > div { grid-column: 4 / 13; display: flex; flex-direction: column; gap: var(--space-28); align-items: flex-start; }
+.ab-start p { color: var(--slate); max-width: 52ch; }
+.ab-start .ab-go { display: flex; align-items: center; gap: var(--space-24); flex-wrap: wrap; }
+
+.ab-mirror > :first-child { grid-column: 1 / 5; }
+.ab-mirror > :last-child { grid-column: 5 / 13; text-align: right; }
+.ab-cards { align-items: start; }
+.ab-note { margin-top: var(--space-24); }
+
+@media (max-width: 980px) {
+  .ab-top { padding-top: calc(var(--space-72) + var(--space-48)); }
+  .ab-top h1 { grid-column: 1 / 13; }
+  .ab-points > li { grid-column: 1 / 13; }
+  .ab-area .k { grid-column: 1 / 3; }
+  .ab-area h3 { grid-column: 3 / 13; }
+  .ab-area p { grid-column: 3 / 13; margin-top: 8px; }
+  .ab-proof > .g-lead, .ab-proof > .g-stats { grid-column: 1 / 13; position: static; max-width: none; }
+  .ab-proof > .g-stats { margin-top: var(--space-48); }
+  .ab-start > h3, .ab-start > div { grid-column: 1 / 13; }
+  .ab-start > div { margin-top: var(--space-20); }
+  .ab-mirror > :first-child, .ab-mirror > :last-child { grid-column: 1 / 13; text-align: left; }
+  .ab-mirror { display: flex; flex-direction: column-reverse; }
+  .ab-mirror > :first-child { margin-top: var(--space-40); }
+  .ab-cards { row-gap: var(--space-48); }
+  .ab-cards > .g-pj { grid-column: 1 / 13 !important; }
+  .ab-start .g-steps { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .ab-start .g-steps li + li::before { display: none; }
+}
+`;function v(){const a=h.useRef(null);return h.useEffect(()=>{const s=a.current;if(!s)return;const o=new AbortController;return u(async()=>{const{stills:d}=await import("./house-scene-DfX5UN08.js").then(c=>c.aZ);return{stills:d}},__vite__mapDeps([0,1,2])).then(({stills:d})=>{if(o.signal.aborted)return;const c=Array.from(s.querySelectorAll(".g-ph canvas"));d(c.map(m=>({canvas:m,model:m.dataset.model})),o.signal)}),()=>o.abort()},[]),e.jsxs(e.Fragment,{children:[e.jsx("div",{className:"g-grid ab-cards",ref:a,children:i.cards.map(s=>e.jsxs("figure",{className:"g-pj",style:{gridColumn:s.cols},children:[e.jsx("div",{className:"g-ph",style:{aspectRatio:s.ratio},children:e.jsx("canvas",{role:"img","aria-label":`${s.name}, sample project`,"data-model":s.model})}),e.jsxs("figcaption",{children:[e.jsx("span",{children:s.n}),s.name,e.jsx("span",{children:"Sample"})]}),e.jsxs("p",{children:[e.jsx("b",{children:"Sample project"}),", location to come",e.jsx("br",{}),"Devices and systems to come"]})]},s.n))}),e.jsx("p",{className:"small g-mute ab-note",children:i.note})]})}function y(){return e.jsxs(e.Fragment,{children:[e.jsxs(b,{children:[e.jsx("title",{children:x.title}),e.jsx("meta",{name:"description",content:x.description})]}),e.jsx("style",{dangerouslySetInnerHTML:{__html:j}}),e.jsx("section",{className:"ab-s ab-top",children:e.jsxs("div",{className:"g-head g-grid",children:[e.jsx("h1",{className:"g-display",children:p.h1}),e.jsxs("p",{className:"g-lead",children:[p.lead," ",e.jsx("span",{children:p.leadMute})]})]})}),e.jsxs("section",{className:"ab-s","aria-labelledby":"ab-story",children:[e.jsxs("div",{className:"g-head g-grid",children:[e.jsx("h2",{className:"g-display",id:"ab-story",children:r.h2}),e.jsxs("p",{className:"g-lead",children:[r.lead," ",e.jsx("span",{children:r.leadMute})]})]}),e.jsx("ul",{className:"g-grid ab-points",children:r.points.map(a=>e.jsxs("li",{children:[e.jsx("h3",{className:"heading",children:a.title}),e.jsx("p",{children:a.text})]},a.title))})]}),e.jsxs("section",{className:"ab-s ab-s--cream","aria-labelledby":"ab-area",children:[e.jsxs("div",{className:"g-head g-grid",children:[e.jsx("h2",{className:"g-display",id:"ab-area",children:n.h2}),e.jsxs("p",{className:"g-lead",children:[n.lead," ",e.jsx("span",{children:n.leadMute})]})]}),e.jsx("ol",{className:"ab-area",children:n.rows.map(a=>e.jsxs("li",{className:"g-grid",children:[e.jsx("span",{className:"k",children:a.k}),e.jsx("h3",{className:"heading",children:a.title}),e.jsx("p",{children:a.text})]},a.k))})]}),e.jsxs("section",{className:"ab-s","aria-labelledby":"ab-proof",children:[e.jsx("h2",{className:"g-display",id:"ab-proof",style:{marginBottom:"var(--space-96)"},children:l.h2}),e.jsxs("div",{className:"g-grid ab-proof",children:[e.jsxs("p",{className:"g-lead",children:[l.lead," ",e.jsx("span",{children:l.leadMute})]}),e.jsx("ol",{className:"g-stats",children:l.stats.map((a,s)=>e.jsxs("li",{className:"g-hoverable",children:[e.jsxs("div",{className:"g-stats__top",children:[e.jsx("span",{children:a.cat}),e.jsx("span",{className:"g-num",children:s+1})]}),e.jsxs("div",{className:"g-val",children:[e.jsx("strong",{children:a.fig}),e.jsx("span",{children:a.unit})]}),e.jsx("h3",{className:"heading",children:a.title}),e.jsx("p",{children:a.text})]},a.cat))})]})]}),e.jsxs("section",{className:"ab-s","aria-label":"How it works",children:[e.jsxs("div",{className:"g-timeline",children:[e.jsxs("h3",{className:"heading",children:[t.heading[0],e.jsx("br",{}),t.heading[1]]}),e.jsx("ol",{className:"g-rail","aria-label":"From first visit to lived-in house",children:t.steps.map(a=>e.jsxs("li",{children:[e.jsx("i",{className:"dot"}),e.jsx("b",{children:a.name}),e.jsx("span",{children:a.line})]},a.name))})]}),e.jsxs("div",{className:"g-grid ab-start",children:[e.jsx("h3",{className:"heading",children:t.startHeading}),e.jsxs("div",{children:[e.jsx("p",{children:t.startLine}),e.jsx("ol",{className:"g-steps","aria-label":"Steps to a site visit",children:t.flow.map((a,s)=>e.jsxs("li",{"aria-current":s===0?"step":void 0,children:[e.jsx("span",{className:"n",children:s+1}),a]},a))}),e.jsxs("div",{className:"ab-go",children:[e.jsxs(g,{className:"g-btn",to:"/pricing",children:[e.jsx("i",{}),"Estimate your home"]}),e.jsx(g,{className:"g-link",to:"/contact",children:"Or book a site visit"})]})]})]})]}),e.jsxs("section",{className:"ab-s ab-s--last","aria-labelledby":"ab-projects",children:[e.jsxs("div",{className:"g-head g-grid ab-mirror",children:[e.jsxs("p",{className:"g-lead",children:[i.lead," ",e.jsx("span",{children:i.leadMute})]}),e.jsx("h2",{className:"g-display",id:"ab-projects",children:i.h2})]}),e.jsx(v,{})]})]})}export{y as default};

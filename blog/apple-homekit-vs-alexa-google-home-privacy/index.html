@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex" />
+    <meta data-rh="true" name="description" content="How Apple HomeKit, Amazon Alexa, and Google Home differ on privacy, reliability, and how your home is actually controlled — and why we build only for Apple Home."/><meta data-rh="true" property="og:type" content="article"/><meta data-rh="true" property="og:site_name" content="Gargoyle"/><meta data-rh="true" property="og:locale" content="en_IN"/><meta data-rh="true" property="og:title" content="Apple HomeKit vs Alexa and Google Home: which smart home stays private?"/><meta data-rh="true" property="og:description" content="How Apple HomeKit, Amazon Alexa, and Google Home differ on privacy, reliability, and how your home is actually controlled — and why we build only for Apple Home."/><meta data-rh="true" property="og:url" content="https://gargoyle.in/blog/apple-homekit-vs-alexa-google-home-privacy"/><meta data-rh="true" property="article:published_time" content="2026-06-22"/><meta data-rh="true" property="article:modified_time" content="2026-06-22"/><meta data-rh="true" property="article:section" content="Privacy"/><meta data-rh="true" property="article:tag" content="apple homekit vs alexa"/><meta data-rh="true" property="article:tag" content="homekit vs google home"/><meta data-rh="true" property="article:tag" content="most private smart home"/><meta data-rh="true" property="article:tag" content="smart home privacy india"/><meta data-rh="true" name="twitter:card" content="summary"/><meta data-rh="true" name="twitter:title" content="Apple HomeKit vs Alexa and Google Home: which smart home stays private?"/><meta data-rh="true" name="twitter:description" content="How Apple HomeKit, Amazon Alexa, and Google Home differ on privacy, reliability, and how your home is actually controlled — and why we build only for Apple Home."/>
+    <link rel="icon" type="image/svg+xml" href="/gargoyle/logos/logo.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title data-rh="true">Apple HomeKit vs Alexa and Google Home: which smart home stays private? | Gargoyle HomeKit India</title>
+    <!-- Description, canonical, Open Graph and Twitter tags come from Helmet (src/site/shell/Meta.tsx sets the
+         defaults, each page overrides them), so there is exactly one of each in the page and in the prerender. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#e8e5de" />
+
+    <!-- AI-readable structured data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": ["LocalBusiness", "HomeAndConstructionBusiness"],
+      "name": "Gargoyle",
+      "description": "India's HomeKit-exclusive smart home integrator. Consultation, design, professional installation, and lifelong support for whole-home Apple HomeKit automation systems.",
+      "url": "https://gargoyle.in",
+      "logo": "https://gargoyle.in/logos/logo.svg",
+      "image": "https://gargoyle.in/images/smart-home-render.png",
+      "telephone": "+919876543210",
+      "email": "hello@gargoyle.in",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Siliguri",
+        "addressRegion": "West Bengal",
+        "addressCountry": "IN",
+        "postalCode": "734001"
+      },
+      "geo": {
+        "@type": "GeoCoordinates",
+        "latitude": 26.7271,
+        "longitude": 88.3953
+      },
+      "areaServed": [
+        {
+          "@type": "City",
+          "name": "Siliguri",
+          "containedInPlace": { "@type": "State", "name": "West Bengal" }
+        },
+        {
+          "@type": "State",
+          "name": "West Bengal"
+        },
+        {
+          "@type": "Country",
+          "name": "India"
+        }
+      ],
+      "serviceArea": {
+        "@type": "GeoCircle",
+        "geoMidpoint": { "@type": "GeoCoordinates", "latitude": 26.7271, "longitude": 88.3953 },
+        "geoRadius": "2000 km"
+      },
+      "priceRange": "₹₹₹",
+      "currenciesAccepted": "INR",
+      "paymentAccepted": "Cash, Bank Transfer, UPI",
+      "openingHours": "Mo-Sa 09:00-18:00",
+      "knowsAbout": [
+        "Apple HomeKit",
+        "Smart Home Automation",
+        "Home Automation Installation",
+        "Aqara Smart Devices",
+        "HomeKit Secure Video",
+        "Smart Lighting",
+        "Smart Locks",
+        "Home Security Systems",
+        "Matter Protocol",
+        "Zigbee Protocol"
+      ],
+      "hasOfferCatalog": {
+        "@type": "OfferCatalog",
+        "name": "Smart Home Services",
+        "itemListElement": [
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Service",
+              "name": "Smart Home Consultation",
+              "description": "Free consultation to assess your home and design a custom HomeKit automation blueprint."
+            }
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Service",
+              "name": "Professional Smart Home Installation",
+              "description": "Expert installation of Apple HomeKit devices including lighting, security, surveillance, climate, voice control, and curtain automation."
+            }
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Service",
+              "name": "Lifelong Smart Home Support",
+              "description": "Ongoing 24/7 support, system updates, and expansion services for your HomeKit smart home."
+            }
+          }
+        ]
+      },
+      "sameAs": []
+    }
+    </script>
+
+    <!-- Theme: Day by default; ?theme=dark previews the Night theme (data-theme on <html>, see src/site/design) -->
+    <script>
+      (function () {
+        try {
+          var t = new URLSearchParams(location.search).get('theme');
+          if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- Fonts: preconnect + async load to avoid render-blocking.
+         Inter Tight (350 to 500) is the new site's one family. Anton, Inter and Playfair Display serve the old pages
+         still in src/pages; a browser only downloads a face a page actually uses. Remove that link once they are gone. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@350..500&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@350..500&display=swap" media="print" onload="this.media='all'" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@350..500&family=Anton&family=Inter:wght@100..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" /></noscript>
+    <script type="module" crossorigin src="/gargoyle/assets/index-CltU6rqN.js"></script>
+    <link rel="stylesheet" crossorigin href="/gargoyle/assets/index-C94a690C.css">
+      <link rel="modulepreload" crossorigin href="/gargoyle/assets/BlogPost-ywma3QCG.js">
+    <link rel="modulepreload" crossorigin href="/gargoyle/assets/styles-COkdzQhE.js">
+    <link data-rh="true" rel="canonical" href="https://gargoyle.in/blog/apple-homekit-vs-alexa-google-home-privacy"/>
+  </head>
+  <body>
+    <div id="root"><a class="g-skip" href="#main">Skip to content</a><nav class="g-nav g-grid" aria-label="Main"><a class="g-brand g-brand--auto" aria-label="Gargoyle home" href="/gargoyle" data-discover="true"><span class="g-brand__day"><img class="mark" src="/gargoyle/assets/gargoyle-mark-ink-D0Z-23ha.svg" alt="" width="36" height="26"/><img class="word" src="/gargoyle/assets/gargoyle-wordmark-ink-tMDbbZnq.svg" alt="" width="102" height="14"/></span><span class="g-brand__night"><img class="mark" src="/gargoyle/assets/gargoyle-mark-light-Brhml0UC.svg" alt="" width="36" height="26"/><img class="word" src="/gargoyle/assets/gargoyle-wordmark-light-Cwmzm8Ev.svg" alt="" width="102" height="14"/></span></a><div class="g-nav__links"><a class="" href="/gargoyle/solutions" data-discover="true">Systems</a><a class="" href="/gargoyle/services" data-discover="true">Services</a><a class="" href="/gargoyle/pricing" data-discover="true">Pricing</a><a aria-current="page" class="active" href="/gargoyle/blog" data-discover="true">Journal</a><a class="" href="/gargoyle/about" data-discover="true">About</a></div><a class="g-btn g-btn--sm" href="/gargoyle/contact" data-discover="true"><i></i>Book a consultation</a><button type="button" class="g-nav__menu" aria-expanded="false" aria-controls="g-menu">Menu</button><div class="g-menu" id="g-menu" hidden=""><ul><li><a class="" href="/gargoyle/solutions" data-discover="true">Systems</a></li><li><a class="" href="/gargoyle/services" data-discover="true">Services</a></li><li><a class="" href="/gargoyle/pricing" data-discover="true">Pricing</a></li><li><a aria-current="page" class="active" href="/gargoyle/blog" data-discover="true">Journal</a></li><li><a class="" href="/gargoyle/about" data-discover="true">About</a></li><li><a class="" href="/gargoyle/contact" data-discover="true">Contact</a></li></ul><a class="g-btn g-btn--block" href="/gargoyle/contact" data-discover="true"><i></i>Book a consultation</a></div></nav><main id="main"><!--$--><style>
+.bl-s { padding: var(--section) var(--margin) 0; }
+.bl-s--last { padding-bottom: var(--section); }
+.bl-top { padding-top: var(--space-144); }
+
+/* Topic filter: underline tabs that scroll sideways when they do not fit */
+.bl-tabs { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.bl-tabs::-webkit-scrollbar { display: none; }
+.bl-tabs button { flex: none; white-space: nowrap; }
+
+/* Post rows: a numbered list on rules, no boxes */
+.bl-list--ruled { border-top: 1px solid var(--ink); }
+.bl-list > li { border-bottom: 1px solid var(--line); }
+.bl-row {
+  display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--gutter); align-items: start;
+  padding: var(--space-20) 0 var(--space-36);
+}
+.bl-num { grid-column: 1 / 2; color: var(--slate); }
+.bl-cat { grid-column: 2 / 4; color: var(--slate); }
+.bl-main { grid-column: 4 / 10; display: flex; flex-direction: column; gap: var(--space-12); }
+.bl-title {
+  font-size: var(--fs-title); font-weight: 500; line-height: 1.05; letter-spacing: -.035em; text-wrap: balance;
+  text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 1px; text-underline-offset: 6px;
+  transition: text-decoration-color var(--dur-quick);
+}
+.bl-row:hover .bl-title { text-decoration-color: currentColor; }
+.bl-desc { color: var(--slate); max-width: 60ch; }
+.bl-meta { grid-column: 10 / 13; display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-4); color: var(--slate); text-align: right; }
+
+/* Post */
+.bp-top { padding-top: var(--space-144); }
+.bp-crumb { grid-column: 1 / 13; margin-bottom: var(--space-24); color: var(--slate); }
+.bp-crumb a { transition: color var(--dur-quick); }
+.bp-crumb a:hover { color: var(--ink); }
+.bp-head > h1 { grid-column: 1 / 11; margin-bottom: var(--space-72); }
+.bp-body { align-items: start; }
+.bp-body > .g-article { grid-column: 1 / 8; }
+.g-article .bp-lead { font-size: 24px; line-height: 1.28; letter-spacing: -.018em; margin-bottom: var(--space-24); }
+.bp-prose h2, .bp-prose h3, .bp-prose h4 { scroll-margin-top: calc(var(--space-72) + var(--space-40)); text-wrap: balance; }
+.bp-prose h3 { font-size: 24px; font-weight: 500; line-height: 1.2; letter-spacing: -.022em; margin: var(--space-36) 0 var(--space-12); }
+.bp-prose h4 { font-size: 18px; font-weight: 500; line-height: 1.4; margin: var(--space-28) 0 var(--space-8); }
+.bp-prose strong { font-weight: 500; }
+.bp-prose code { font-size: .9em; }
+.bp-prose ul, .bp-prose ol { margin: 0 0 1em; }
+.bp-prose li { position: relative; padding-left: var(--space-36); margin-bottom: .6em; font-size: 18px; line-height: 1.6; letter-spacing: -.005em; }
+.bp-prose ul > li::before {
+  content: ''; position: absolute; left: 6px; top: .72em; width: 5px; height: 5px;
+  border-radius: var(--radius-round); background: var(--slate);
+}
+.bp-prose ol { counter-reset: bp-ol; }
+.bp-prose ol > li { counter-increment: bp-ol; }
+.bp-prose ol > li::before { content: counter(bp-ol, decimal-leading-zero); position: absolute; left: 0; top: 3px; font-size: 15px; color: var(--slate); }
+.bp-prose li a, .bp-prose blockquote a { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.bp-prose blockquote { border-left: 1px solid var(--ink); padding-left: var(--space-20); margin: var(--space-28) 0; }
+.bp-prose hr { border: 0; border-top: 1px solid var(--line); margin: var(--space-48) 0; }
+.bp-end {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-16) var(--space-28);
+  margin-top: var(--space-72); padding-top: var(--space-28); border-top: 1px solid var(--ink);
+}
+
+/* In this post: a sticky list of the subheads, the one being read in ink with a lamp dot */
+.bp-toc { grid-column: 9 / 13; position: sticky; top: calc(var(--space-72) + var(--space-40)); }
+.bp-toc > p { color: var(--slate); padding-bottom: var(--space-12); }
+.bp-toc ol { border-top: 1px solid var(--ink); }
+.bp-toc li { border-bottom: 1px solid var(--line); }
+.bp-toc a {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-12);
+  min-height: var(--row); padding: 10px 0; color: var(--slate); transition: color var(--dur-quick);
+}
+.bp-toc a:hover, .bp-toc a[aria-current] { color: var(--ink); }
+.bp-toc a::after {
+  content: ''; flex: none; width: 8px; height: 8px; border-radius: var(--radius-round);
+  background: var(--lamp); box-shadow: var(--shadow-ring); opacity: 0; transition: opacity var(--dur-quick);
+}
+.bp-toc a[aria-current]::after { opacity: 1; }
+
+.bp-related .g-head { margin-bottom: var(--space-72); }
+
+.bp-missing h1 { margin-bottom: var(--space-40); }
+
+@media (max-width: 980px) {
+  .bl-row { grid-template-columns: auto 1fr; row-gap: var(--space-8); padding-bottom: var(--space-28); }
+  .bl-num { grid-column: 1; }
+  .bl-cat { grid-column: 2; }
+  .bl-main, .bl-meta { grid-column: 1 / -1; }
+  .bl-main { margin-top: var(--space-4); }
+  .bl-meta { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-16); text-align: left; }
+  .bp-head > h1 { grid-column: 1 / 13; margin-bottom: var(--space-48); }
+  .bp-body > .g-article { grid-column: 1 / 13; }
+  .bp-toc { display: none; }
+  .g-article .bp-lead { font-size: 20px; }
+  .bp-prose li { padding-left: var(--space-28); }
+}
+</style><article class="bl-s bp-top" aria-labelledby="bp-title"><div class="g-grid bp-head"><nav class="bp-crumb" aria-label="Breadcrumb"><a href="/gargoyle/blog" data-discover="true">The Gargoyle Journal</a></nav><h1 class="g-display" id="bp-title">Apple HomeKit vs Alexa and Google Home: which smart home stays private?</h1></div><div class="g-grid bp-body"><div class="g-article bp-prose"><div class="g-article__meta"><span>Privacy</span><span>3<!-- --> min read</span><time dateTime="2026-06-22">Updated <!-- -->22 June 2026</time></div><p class="g-lead bp-lead">When people compare smart home platforms, they usually count features — how many devices, how many skills, how many voices. That is the wrong question. The right one is quieter: <strong>who else is in your home?</strong></p><p>A smart home sees an extraordinary amount. It knows when you wake, when you leave, who is at the door, what your living room looks like at 9pm. The platform you choose decides where all of that lives, and who can reach it. Here is how the three big options actually differ.</p><h2 id="how-each-one-is-built">How each one is built</h2><p><strong>Apple HomeKit</strong> processes your home locally. A home hub — a HomePod or Apple TV that sits quietly in your house — runs your automations on the spot. HomeKit Secure Video is end-to-end encrypted, designed so that even Apple cannot see your footage. Control is native to Siri and the Home app across the devices you already own, and the platform now supports Matter, the new industry standard, which widens what you can connect.</p><p><strong>Amazon Alexa</strong> and <strong>Google Home</strong> are, by design, cloud-first. Much of the thinking happens on Amazon&#x27;s or Google&#x27;s servers rather than in your home. Both are capable, popular, and inexpensive to start with — but they belong to companies whose business is built, in part, on data and advertising. That is not an accusation; it is an architecture. Your home&#x27;s signals travel further, and rest in more hands.</p><h2 id="why-the-architecture-matters-in-practice">Why the architecture matters in practice</h2><ul><li><strong>Privacy.</strong> With HomeKit, the sensitive work — who&#x27;s home, what the camera sees — stays in your house and is encrypted end to end. That is a structural promise, not a setting you have to trust someone to honour.</li><li><strong>Reliability.</strong> Because HomeKit runs locally, your lights, locks, and scenes keep working even when your internet does not. A cloud-first home is only as dependable as its connection.</li><li><strong>Simplicity.</strong> One Home app. One assistant in Siri. No separate app for every brand, no account sprawl. For a premium home, the calm of <em>one</em> system is part of the luxury.</li></ul><h2 id="the-honest-trade-off">The honest trade-off</h2><p>HomeKit&#x27;s world of compatible devices is more curated than Alexa&#x27;s or Google&#x27;s. We consider that a feature, not a limitation — every accessory we install is vetted to work reliably and privately — and Matter is steadily widening the choice anyway.</p><p>This is why we build only for Apple Home. Not because it is fashionable, but because it is the only one of the three that treats your home as private by default — and because, in our experience, <em>it simply works, exactly as Apple intended.</em></p><p>If privacy and reliability matter to you as much as convenience, <a href="/gargoyle/solutions" data-discover="true">see what an Apple Home can do</a>, or <a href="/gargoyle/contact" data-discover="true">book a consultation</a> and we will design one around your home.</p><div class="bp-end"><a class="g-btn" href="/gargoyle/pricing" data-discover="true"><i></i>Estimate your home</a><a class="g-link" href="/gargoyle/contact" data-discover="true">Book a consultation</a></div></div><nav class="bp-toc" aria-labelledby="bp-toc-head"><p id="bp-toc-head">In this post</p><ol><li><a href="#how-each-one-is-built">How each one is built</a></li><li><a href="#why-the-architecture-matters-in-practice">Why the architecture matters in practice</a></li><li><a href="#the-honest-trade-off">The honest trade-off</a></li></ol></nav></div></article><section class="bl-s bl-s--last bp-related" aria-labelledby="bp-related-head"><div class="g-head"><h2 class="g-display" id="bp-related-head">Continue reading.</h2></div><ol class="bl-list bl-list--ruled"><li><a class="bl-row" href="/gargoyle/blog/what-a-smart-home-costs-in-india" data-discover="true"><span class="bl-num" aria-hidden="true">01</span><span class="bl-cat">Pricing</span><div class="bl-main"><h3 class="bl-title">What does a smart home actually cost in India?</h3><p class="bl-desc">An honest breakdown of what an Apple HomeKit smart home costs in India — the four parts of the price, what moves the number, and how to get a real figure for your home.</p></div><div class="bl-meta"><span>3<!-- --> min read</span><time dateTime="2026-06-22">Updated <!-- -->22 June 2026</time></div></a></li><li><a class="bl-row" href="/gargoyle/blog/homekit-smart-home-installation-india" data-discover="true"><span class="bl-num" aria-hidden="true">02</span><span class="bl-cat">Installation</span><div class="bl-main"><h3 class="bl-title">HomeKit Smart Home Installation in India: What to Know Before You Automate</h3><p class="bl-desc">A practical guide to getting Apple HomeKit professionally installed in your Indian home — covering ecosystem choices, what to expect from an integrator, costs, and common questions.</p></div><div class="bl-meta"><span>7<!-- --> min read</span><time dateTime="2026-06-22">Updated <!-- -->22 June 2026</time></div></a></li></ol></section><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","@id":"https://gargoyle.in/blog/apple-homekit-vs-alexa-google-home-privacy#article","headline":"Apple HomeKit vs Alexa and Google Home: which smart home stays private?","description":"How Apple HomeKit, Amazon Alexa, and Google Home differ on privacy, reliability, and how your home is actually controlled — and why we build only for Apple Home.","url":"https://gargoyle.in/blog/apple-homekit-vs-alexa-google-home-privacy","datePublished":"2026-06-22","dateModified":"2026-06-22","articleSection":"Privacy","mainEntityOfPage":{"@type":"WebPage","@id":"https://gargoyle.in/blog/apple-homekit-vs-alexa-google-home-privacy"},"inLanguage":"en-IN","keywords":"apple homekit vs alexa, homekit vs google home, most private smart home, smart home privacy india","wordCount":449,"timeRequired":"PT3M","author":{"@type":"Organization","name":"Gargoyle","url":"https://gargoyle.in"},"publisher":{"@type":"Organization","name":"Gargoyle","url":"https://gargoyle.in","logo":{"@type":"ImageObject","url":"https://gargoyle.in/logos/logo.svg"}},"isPartOf":{"@type":"Blog","@id":"https://gargoyle.in/blog#blog","name":"The Gargoyle Journal","url":"https://gargoyle.in/blog"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://gargoyle.in/"},{"@type":"ListItem","position":2,"name":"Journal","item":"https://gargoyle.in/blog"},{"@type":"ListItem","position":3,"name":"Apple HomeKit vs Alexa and Google Home: which smart home stays private?","item":"https://gargoyle.in/blog/apple-homekit-vs-alexa-google-home-privacy"}]}]}</script><!--/$--></main><footer class="g-end" data-theme="dark"><div class="g-cta"><h2 class="g-display">See it in your own house.</h2><a class="g-btn" href="/gargoyle/contact" data-discover="true"><i></i>Book a consultation</a></div><div class="g-foot g-grid"><a class="g-brand g-brand--light" aria-label="Gargoyle home" href="/gargoyle" data-discover="true"><span class="g-brand__night"><img class="mark" src="/gargoyle/assets/gargoyle-mark-light-Brhml0UC.svg" alt="" width="36" height="26"/><img class="word" src="/gargoyle/assets/gargoyle-wordmark-light-Cwmzm8Ev.svg" alt="" width="102" height="14"/></span></a><div class="f-col"><h4>Systems</h4><ul><li><a href="/gargoyle/solutions#lighting" data-discover="true">Lighting</a></li><li><a href="/gargoyle/solutions#shades" data-discover="true">Shades</a></li><li><a href="/gargoyle/solutions#climate" data-discover="true">Climate</a></li><li><a href="/gargoyle/solutions#access" data-discover="true">Access</a></li><li><a href="/gargoyle/solutions#cameras" data-discover="true">Cameras</a></li></ul></div><div class="f-col"><h4>Company</h4><ul><li><a href="/gargoyle/services" data-discover="true">Services</a></li><li><a href="/gargoyle/pricing" data-discover="true">Pricing</a></li><li><a href="/gargoyle/blog" data-discover="true">Journal</a></li><li><a href="/gargoyle/about" data-discover="true">About</a></li><li><a href="/gargoyle/contact" data-discover="true">Contact</a></li></ul></div><div class="f-col"><h4>Studio</h4><ul><li>Siliguri, West Bengal</li><li>Installing across India</li><li><a href="mailto:hello@gargoyle.in">hello@gargoyle.in</a></li></ul></div><div class="g-legal"><span>© 2026 Gargoyle</span><button type="button">Cookie settings</button></div></div></footer></div>
+  </body>
+</html>
