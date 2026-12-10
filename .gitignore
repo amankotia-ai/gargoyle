@@ -21,3 +21,9 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# Blender proof of the house: downloaded Poly Haven sources and Blender working files stay local
+art/house-proof/sources/
+art/house-proof/**/*.blend
+art/house-proof/**/*.blend1
+art/house-proof/build/

@@ -6,8 +6,12 @@
    little) so its words can be read. Between two holds the camera flies from one shot to the next, eased in and
    out. Scroll is smoothed with a short time constant so a mouse wheel's steps become one glide. */
 
-/* veilN: the wash on a narrow screen (980 px and below), where the words sit at the foot, if it differs */
-export interface Chapter { shot: string; time: number; veil: number; veilN?: number }
+/* veilN: the wash on a narrow screen (980 px and below), where the words sit at the foot, if it differs.
+   light: the words stand on a pale ground of the sky's own colour, in dark ink (the hero over the open sky, the
+   systems over the engine's pale studio); every other chapter's words are light, on a deep shade of the sky.
+   time2: the moment the chapter ends on, if the light changes while it is read (it does over the back half of its
+   hold, and the flight onward leaves from there). */
+export interface Chapter { shot: string; time: number; time2?: number; veil: number; veilN?: number; light?: boolean }
 export interface StoryState {
   /* segment: chapter i, then u (0 to 1) of the way to chapter i + 1; s = i + u */
   i: number; u: number; s: number;
@@ -22,6 +26,8 @@ export interface Storyline {
   shots: string[];
   chapters: HTMLElement[];
   read(): StoryState;
+  /* step the scroll's glide to this frame (now: the frame's requestAnimationFrame time) before reading it */
+  tick(now: number): void;
   /* chapter i's hold, in document scroll positions */
   hold(i: number): [number, number];
   /* go straight to a scroll position: a cut, not a flight through every chapter on the way */
@@ -56,6 +62,7 @@ const step = (a: number, b: number, x: number) => ease(Math.min(1, Math.max(0, (
 export function storyline(root: HTMLElement, defs: Chapter[]): Storyline {
   const chapters = [...root.querySelectorAll<HTMLElement>('[data-shot]')];
   const bodies = chapters.map((el) => el.querySelector<HTMLElement>('.hm-ch__body'));
+  const lists = [...root.querySelectorAll<HTMLElement>('.hm-dev')];
   const shots = chapters.map((el) => el.dataset.shot || 'hero');
   const def = (i: number) => defs.find((d) => d.shot === shots[i]) || defs[0];
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -66,7 +73,7 @@ export function storyline(root: HTMLElement, defs: Chapter[]): Storyline {
   const toned = [...root.querySelectorAll<HTMLElement>('[data-tone]')];
   const shownO = chapters.map(() => -1);
   const painted: Record<string, string> = {};
-  let a: number[] = [], b: number[] = [];
+  let a: number[] = [], b: number[] = [], tall: number[] = [];
   let y = window.scrollY, ys = y, raf = 0, lastT = 0, tone = '', cut = 0;
   let state: StoryState = { i: 0, u: 0, s: 0, p: 0, k: 0, sky: skyAt(0), sky2: horizonAt(0), active: 0 };
 
@@ -74,6 +81,25 @@ export function storyline(root: HTMLElement, defs: Chapter[]): Storyline {
      window to when its bottom is a tenth above the bottom. A chapter shorter than that holds at its middle. */
   const measure = () => {
     const vh = window.innerHeight;
+    /* A toured chapter's list of devices keeps room for its longest line, whichever one is open, so the words
+       above it stay where they are while the lines change (read first, then written). */
+    const room = lists.map((ul) => {
+      let rows = 0, line = 0;
+      ul.querySelectorAll<HTMLElement>('li').forEach((li) => {
+        const h = (sel: string) => li.querySelector<HTMLElement>(sel)?.getBoundingClientRect().height || 0;
+        rows += Math.max(h('[data-beat]') - h('.hm-dev__does'), h('.hm-tog'));
+        line = Math.max(line, li.querySelector('.hm-dev__does > span')?.scrollHeight || 0);
+      });
+      return Math.ceil(rows + line);
+    });
+    lists.forEach((ul, i) => { ul.style.minHeight = `${room[i]}px`; });
+    /* How high each chapter's words stand from the foot of the screen: the wash stops just above them. Where the
+       screen is too short for them to stand there clear of the nav, the chapter is let go (hm-ch--free) and its
+       words scroll like any page's. The screen is taken at its shortest (the hero's 100svh), so a phone's
+       toolbars coming and going never change the answer. */
+    const short = parseFloat(getComputedStyle(chapters[0]).minHeight) || vh, clear = (nav?.offsetHeight || 72) + 12;
+    tall = bodies.map((el, i) => (el && i ? el.offsetHeight + (parseFloat(getComputedStyle(chapters[i]).paddingBottom) || 0) : 0));
+    chapters.forEach((el, i) => { if (i) el.classList.toggle('hm-ch--free', tall[i] > short - clear); });
     a = []; b = [];
     chapters.forEach((el, i) => {
       const r = el.getBoundingClientRect(), top = r.top + window.scrollY;
@@ -89,7 +115,8 @@ export function storyline(root: HTMLElement, defs: Chapter[]): Storyline {
   const fade = (j: number, o: number) => {
     const el = bodies[j], v = Math.round(o * 100) / 100;
     if (!el || shownO[j] === v) return;
-    shownO[j] = v; el.style.opacity = v === 1 ? '' : String(v);
+    /* words that have faded out are not there for the pointer either: two chapters' words share one corner */
+    shownO[j] = v; el.style.opacity = v === 1 ? '' : String(v); el.style.pointerEvents = v ? '' : 'none';
   };
 
   const at = (yy: number): StoryState => {
@@ -104,7 +131,8 @@ export function storyline(root: HTMLElement, defs: Chapter[]): Storyline {
     }
     if (reduce) { if (u >= 0.5) { i += 1; p = 0; } u = t = 0; }
     const j = Math.min(n - 1, i + 1), d0 = def(i), d1 = def(j);
-    const k = d0.time + (d1.time - d0.time) * u;
+    const end = d0.time2 ?? d0.time;
+    const k = u > 0 ? end + (d1.time - end) * u : d0.time + (end - d0.time) * step(0.45, 0.95, p);
     /* A flight is for watching. The words of the chapter being left fade as it starts and the next chapter's fade
        in as it lands, and the wash behind them goes and comes back with them, so the camera's move from one
        chapter to the next is seen edge to edge. With reduced motion nothing fades: the chapters cut. */
@@ -112,21 +140,23 @@ export function storyline(root: HTMLElement, defs: Chapter[]): Storyline {
     const veil = j === i ? veilOf(d0) : veilOf(d0) * out + veilOf(d1) * inn;
     if (!reduce) chapters.forEach((_, c) => fade(c, c === i ? (j === i ? 1 : out) : c === j ? inn : 0));
     const sky = skyAt(k), sky2 = horizonAt(k);
-    paint(sky, sky2, veil);
+    paint(sky, sky2, veil, tall[u < 0.5 ? i : j] || 0, !(u < 0.5 ? d0 : d1).light);
     return { i, u, s: i + u, p, k, sky, sky2, active: u < 0.5 ? i : j };
   };
 
-  const paint = (sky: [number, number, number], sky2: [number, number, number], veil: number) => {
+  const paint = (sky: [number, number, number], sky2: [number, number, number], veil: number, words: number, deep: boolean) => {
     /* written only when they change: a new value on the root restyles every chapter under it */
     const put = (name: string, v: string) => { if (painted[name] !== v) { painted[name] = v; root.style.setProperty(name, v); } };
     put('--sky', skyCss(sky));
     put('--sky2', skyCss(sky2));
-    /* the wash behind the words: the sky itself by day and by night, a deeper shade of it around dusk, so slate
-       words keep their contrast on the mid-tone dusk sky and the night wash still meets the footer without a seam */
-    const l = lum(sky), clamp01 = (x: number) => Math.min(1, Math.max(0, x));
-    const d = 1 - 0.5 * clamp01((0.3 - l) / 0.2) * clamp01((l - 0.008) / 0.03);
+    /* the wash behind the words: under light words a deep shade of the sky, about as dark as the Night theme's
+       stone (by day a warm near-black, at dusk a dark dusk; the night sky, already that dark, is its own wash, so it
+       still meets the footer without a seam); under a light chapter's dark words the sky itself. It changes over
+       only mid-flight, where the wash is gone. */
+    const d = deep ? Math.min(1, (0.006 / Math.max(1e-4, lum(sky))) ** (1 / 2.2)) : 1;
     put('--wash', skyCss(sky.map((v) => v * d) as [number, number, number]));
     put('--veil-o', veil.toFixed(2));
+    put('--veil-h', `${words}px`);
     const t = lum(sky) < 0.2 ? 'dark' : 'light';
     if (t !== tone) {
       tone = t; root.dataset.tone = t;
@@ -136,15 +166,24 @@ export function storyline(root: HTMLElement, defs: Chapter[]): Storyline {
   };
 
   const set = (s: StoryState) => { state = s; };
-  const frame = (now: number) => {
-    const dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016;
+  /* One step of the glide per frame, at that frame's time. The house scene steps it (tick) before it reads, with
+     its own frame's time, so the camera it draws is where the scroll is in this frame, not where it was in the last:
+     with frames of uneven length that lag made the camera surge and stall in turn. The loop here then finds the
+     step done. A long frame counts in full (up to a tenth of a second), so the glide keeps time through it. */
+  const glide = (now: number) => {
+    if (now === lastT) return;
+    const dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0.016;
     lastT = now;
     ys += (y - ys) * (1 - Math.exp(-dt / 0.1));
     if (Math.abs(y - ys) < 0.5) ys = y;
     set(at(ys));
+  };
+  const frame = (now: number) => {
+    glide(now);
     raf = ys !== y ? requestAnimationFrame(frame) : 0;
     if (!raf) lastT = 0;
   };
+  const tick = (now: number) => { if (raf > 0) glide(now); };
   const onScroll = () => {
     y = window.scrollY;
     if (reduce) { ys = y; set(at(ys)); return; }
@@ -171,6 +210,8 @@ export function storyline(root: HTMLElement, defs: Chapter[]): Storyline {
 
   measure(); state = at(ys);
   root.classList.add('live');
+  /* fades: the words fade between chapters, so they can hold their corner right through (home.css) */
+  if (!reduce) root.classList.add('fades');
   /* ?gdebug: the holds and the state on window, to scroll to a keyframe exactly */
   if (/[?&]gdebug\b/.test(location.search)) {
     (window as unknown as { __story: unknown }).__story = { holds: () => ({ a, b }), read: () => state, shots, jump };
@@ -186,6 +227,7 @@ export function storyline(root: HTMLElement, defs: Chapter[]): Storyline {
   return {
     shots, chapters,
     read: () => state,
+    tick,
     hold: (i: number) => [a[i] ?? 0, b[i] ?? 0],
     jump,
     dispose() {
@@ -194,8 +236,10 @@ export function storyline(root: HTMLElement, defs: Chapter[]): Storyline {
       window.removeEventListener('resize', onResize);
       root.removeEventListener('focusin', onFocus);
       ro?.disconnect();
-      bodies.forEach((el) => { if (el) el.style.opacity = ''; });
-      root.classList.remove('live', 'cut');
+      bodies.forEach((el) => { if (el) { el.style.opacity = ''; el.style.pointerEvents = ''; } });
+      lists.forEach((ul) => { ul.style.minHeight = ''; });
+      chapters.forEach((el) => el.classList.remove('hm-ch--free'));
+      root.classList.remove('live', 'fades', 'cut');
       if (nav) nav.removeAttribute('data-theme');
     },
   };

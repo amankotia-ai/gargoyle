@@ -54,8 +54,13 @@ const hex = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) /
 const rng = seed => { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
 
 /* ---------- Geometry builder: 10 floats a vertex (position, normal, sRGB colour, material id) ---------- */
+/* Gargoyle addition: rounded edges. While BEVEL is set (furniture, fittings, the products), every box a new Geo
+   builds has its edges rounded off by that radius, three and a half times as much for cloth (cushions, bedding),
+   never more than a little under half its thinnest side. Walls and slabs are built with it off, so the pieces of a
+   wall still meet flush. */
+let BEVEL = 0;
 class Geo {
-  constructor() { this.a = []; this.m = null; }
+  constructor() { this.a = []; this.m = null; this.bv = BEVEL; }
   v(x, y, z, nx, ny, nz, c, mat) {
     const m = this.m;
     if (m) {
@@ -67,12 +72,41 @@ class Geo {
   }
   quad(p, n, c, mat) { for (const k of [0, 1, 2, 0, 2, 3]) this.v(p[k][0], p[k][1], p[k][2], n[0], n[1], n[2], c, mat); }
   box(x0, y0, z0, x1, y1, z1, c, mat) {
+    const r = this.bv ? Math.min(mat === 13 ? this.bv * 3.5 : this.bv, .45 * Math.min(x1 - x0, y1 - y0, z1 - z0)) : 0;
+    if (r > .0012) return this.rbox(x0, y0, z0, x1, y1, z1, r, c, mat);
     this.quad([[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], [1, 0, 0], c, mat);
     this.quad([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [-1, 0, 0], c, mat);
     this.quad([[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], [0, 1, 0], c, mat);
     this.quad([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], [0, -1, 0], c, mat);
     this.quad([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1], c, mat);
     this.quad([[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], [0, 0, -1], c, mat);
+  }
+  /* A box with its edges rounded off by r: six faces inset by r, twelve strips along the edges and eight corner
+     triangles. Each vertex keeps the normal of the face it belongs to, so across a strip the light rolls from one
+     face to the next as it does round a real edge, and every edge catches a line of light. */
+  rbox(x0, y0, z0, x1, y1, z1, r, c, mat) {
+    const B = [[x0, x1], [y0, y1], [z0, z1]], I = [[x0 + r, x1 - r], [y0 + r, y1 - r], [z0 + r, z1 - r]], C = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2];
+    /* corner s's point on the face across axis a, and that face's normal */
+    const P = (a, s0, s1, s2) => { const s = [s0, s1, s2], p = [I[0][s0], I[1][s1], I[2][s2]], n = [0, 0, 0]; p[a] = B[a][s[a]]; n[a] = s[a] ? 1 : -1; return [p, n]; };
+    /* wound to face away from the middle of the box, as box() winds its faces */
+    const tri = (A, Q, D) => {
+      const ux = Q[0][0] - A[0][0], uy = Q[0][1] - A[0][1], uz = Q[0][2] - A[0][2], vx = D[0][0] - A[0][0], vy = D[0][1] - A[0][1], vz = D[0][2] - A[0][2];
+      const ox = (A[0][0] + Q[0][0] + D[0][0]) / 3 - C[0], oy = (A[0][1] + Q[0][1] + D[0][1]) / 3 - C[1], oz = (A[0][2] + Q[0][2] + D[0][2]) / 3 - C[2];
+      const out = (uy * vz - uz * vy) * ox + (uz * vx - ux * vz) * oy + (ux * vy - uy * vx) * oz >= 0;
+      for (const q of out ? [A, Q, D] : [A, D, Q]) this.v(q[0][0], q[0][1], q[0][2], q[1][0], q[1][1], q[1][2], c, mat);
+    };
+    const quad = (a, b, d, e) => { tri(a, b, d); tri(a, d, e); };
+    for (const s of [0, 1]) {
+      quad(P(0, s, 0, 0), P(0, s, 1, 0), P(0, s, 1, 1), P(0, s, 0, 1));
+      quad(P(1, 0, s, 0), P(1, 1, s, 0), P(1, 1, s, 1), P(1, 0, s, 1));
+      quad(P(2, 0, 0, s), P(2, 1, 0, s), P(2, 1, 1, s), P(2, 0, 1, s));
+    }
+    for (const a of [0, 1]) for (const b of [0, 1]) {
+      quad(P(0, a, b, 0), P(1, a, b, 0), P(1, a, b, 1), P(0, a, b, 1));
+      quad(P(1, 0, a, b), P(2, 0, a, b), P(2, 1, a, b), P(1, 1, a, b));
+      quad(P(0, a, 0, b), P(2, a, 0, b), P(2, a, 1, b), P(0, a, 1, b));
+      for (const d of [0, 1]) tri(P(0, a, b, d), P(1, a, b, d), P(2, a, b, d));
+    }
   }
 }
 function toBG(geo) {
@@ -110,7 +144,8 @@ uniform sampler2D uGrass,uWood,uAO;
 uniform float uClipY,uExp,uShR,uOccR,uGrade,uResY,uEmit,uAOOn,uCurve,uBack,uEnv,uClay,uTwo,uDraw;
 uniform vec3 uDrawCol;
 uniform vec2 uRes;
-uniform vec4 uLP[4];uniform vec3 uLC[4],uLB0[4],uLB1[4];
+uniform vec4 uLP[8];uniform vec3 uLC[8],uLB0[8],uLB1[8];
+uniform vec3 uWB;uniform float uSat;
 ${CUT_U}
 out vec4 o;
 ${CUT_FN}
@@ -136,7 +171,9 @@ float skyVis(vec3 p,vec3 n,mat2 R){
   for(int i=0;i<8;i++)sum+=texture(uOcc,vec3(s.xy+R*PD[i]*uOccR,s.z-.0016));
   return sum/8.;
 }
-vec3 tone(vec3 c){c=pow(1.-exp(-c*uExp),vec3(1./2.2));return mix(c,c*c*(3.-2.*c),uCurve);}
+/* Gargoyle addition: the grade. A warm white balance before the curve (a lived-in house under late light, not a
+   grey render), and a touch more colour after it. */
+vec3 tone(vec3 c){c=pow(1.-exp(-c*uWB*uExp),vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),uCurve);return clamp(mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,uSat),0.,1.);}
 ${PAGE_FN}
 void main(){
   if(vPos.y<uClipY)discard;
@@ -157,7 +194,8 @@ void main(){
   vec2 uv=an.y>.5?vLp.xz:(an.x>.5?vLp.zy:vLp.xy);
   if(m==0||m==2){
     vec3 T=an.x>.5?vec3(0.,0.,1.):vec3(1.,0.,0.),B=an.y>.5?vec3(0.,0.,1.):vec3(0.,1.,0.);
-    float s1=m==0?9.:6.,s2=m==0?41.:29.,a1=m==0?.07:.05,a2=m==0?.035:.03,e=.012;
+    /* a smooth plaster, barely trowelled; board-marked concrete a little rougher */
+    float s1=m==0?7.:6.,s2=m==0?37.:29.,a1=m==0?.016:.034,a2=m==0?.006:.018,e=.012;
     float h0=noise(uv*s1),g0=noise(uv*s2+3.);
     vec2 gr=(vec2(noise((uv+vec2(e,0.))*s1),noise((uv+vec2(0.,e))*s1))-h0)/e*(a1/s1)
            +(vec2(noise((uv+vec2(e*.3,0.))*s2+3.),noise((uv+vec2(0.,e*.3))*s2+3.))-g0)/(e*.3)*(a2/s2);
@@ -169,11 +207,20 @@ void main(){
   if(m==6){float k=(.45*vis+.55*sh*smoothstep(0.,.2,ndl))*mix(1.,ao,.85);vec3 c=PG*mix(.7,1.,k);c=mix(c,PG,smoothstep(uFog.x,uFog.y,length(vPos.xz)));o=vec4(c,1.);return;}
   vec3 base=pow(vCol,vec3(2.2));
   if(m==1||m==8){
-    vec3 t=texture(uWood,uv*vec2(.62,.38)).rgb;t=mix(vec3(dot(t,vec3(.33))),t,.62);
-    base*=pow(t,vec3(2.2))*1.5;
-    if(m==1){float b=uv.x/.14;float dj=(.5-abs(fract(b)-.5))*.14;float w=fwidth(uv.x);
+    /* oak: the painted board spans 0.8 m across the grain and 2.4 m along it. Each floor board is cut from its own
+       part of it, in lengths that end at staggered joints, and fine fibres are drawn here for the close-ups, where
+       the board alone would go soft. */
+    vec2 wo=vec2(0.);float pl=0.,ej=1.,sg=0.;
+    if(m==1){pl=floor(uv.x/.14);float q=uv.y/1.9+hash(vec2(pl,5.));sg=floor(q);ej=(.5-abs(fract(q)-.5))*1.9;
+      wo=vec2(hash(vec2(pl,3.)+sg*.37)*.8,hash(vec2(pl,9.)+sg*.61)*2.4);}
+    vec3 t=texture(uWood,(uv+wo)*vec2(1.25,.42)).rgb;t=mix(vec3(dot(t,vec3(.33))),t,.84);
+    float fw=clamp(1.-fwidth(uv.x)*260.,0.,1.);
+    t*=1.-.08*(noise(vec2(mod(uv.x+wo.x,1.97)*520.,uv.y*7.))-.5)*fw;
+    base*=pow(t,vec3(2.2))*1.45;
+    if(m==1){float dj=(.5-abs(fract(uv.x/.14)-.5))*.14;float w=fwidth(uv.x),w2=fwidth(uv.y);
       float ln=(1.-smoothstep(.0012,.004+w,dj))*clamp(.03/(w+1e-4),0.,1.);
-      base*=(.86+.28*hash(vec2(floor(b),7.)))*(1.-.6*ln);}
+      float le=(1.-smoothstep(.001,.0035+w2,ej))*clamp(.03/(w2+1e-4),0.,1.);
+      base*=(.9+.2*hash(vec2(pl,7.)+sg*.13))*mix(vec3(1.),vec3(1.05,.98,.9),hash(vec2(pl,11.)+sg*.29))*(1.-.55*max(ln,le));}
   }else if(m==2){
     base*=.86+.28*fbm(uv*1.7);
     if(an.y>.5){vec2 f=.5-abs(fract(vLp.xz/1.2)-.5);float dj=min(f.x,f.y)*1.2;float w=fwidth(vLp.x)+fwidth(vLp.z);
@@ -191,8 +238,11 @@ void main(){
   }else if(m==11){
     float f=.5+.5*sin(uv.x*36.+2.4*sin(uv.x*5.3));base*=.8+.2*f;
   }else if(m==13){
-    /* Gargoyle addition: woven cloth (upholstery, bedding, rugs): a fine weave over a slower slub */
-    base*=.84+.3*(noise(uv*58.)*.55+noise(uv*13.+4.)*.45);
+    /* Gargoyle addition: woven cloth (upholstery, bedding, rugs): a fine linen weave, which fades out before it
+       could shimmer, over a soft slub */
+    float fw=clamp(1.-max(fwidth(uv.x),fwidth(uv.y))*240.,0.,1.);
+    float wv=(.55*sin(uv.x*1700.)*sin(uv.y*1700.)+noise(mod(uv,3.)*vec2(310.,290.))-.5)*fw;
+    base*=.95+.12*(noise(uv*6.+4.)-.5)+.11*wv;
   }else if(m==14){
     /* Gargoyle addition: honed stone (worktops, table tops, pots): soft clouding, no joints */
     base*=.9+.16*fbm(uv*2.3+3.);
@@ -204,7 +254,10 @@ void main(){
      devices carry colour. */
   if(uClay>0.&&m!=4)base=mix(base,vec3(.58,.575,.56),uClay);
   vec3 hemi=mix(uGndCol,uSkyCol,N.y*.5+.5);
-  vec3 amb=(hemi*(.16+.84*vis)+vec3(1.,.94,.86)*.13*(1.-vis)+uGndCol*max(-N.y,0.)*.35)*ao;
+  /* indoors, out of the sky's sight: light that has come in through the glass and off the oak floors, warm, more
+     of it by day than by night */
+  float day=clamp(dot(uSunCol,vec3(.3,.5,.2))/1.6,0.,1.);
+  vec3 amb=(hemi*(.16+.84*vis)+vec3(1.,.9,.77)*(.11+.08*day)*(1.-vis)+uGndCol*max(-N.y,0.)*.35)*ao;
   vec3 c=base*(amb*(m==11?1.35:m==13?1.14:1.)+uSunCol*ndl*sh*mix(1.,ao,.3));
   vec3 Hh=normalize(V+uSun);float nh=max(dot(N,Hh),0.);
   if(m==3)c+=uSunCol*pow(nh,40.)*.1*sh+.012*uSkyCol;
@@ -215,14 +268,21 @@ void main(){
   /* Gargoyle addition: lamps. Up to four warm point lights, each kept inside its room's box so no light leaks
      through a wall; and uBack, light through fabric from behind (a drawn shade with the lamp on in the room), seen
      in full from outside and as a soft wash from the room side. */
-  vec3 lp=vec3(0.);
-  for(int i=0;i<4;i++){
+  /* Eight lamps now, and each one also lights the room it is in: what comes back off its walls and ceiling reaches
+     every corner, faintly, so a lit room glows as a whole. A glossy finish (oiled boards, honed stone, metal) shows
+     each lamp as a warm glint. */
+  vec3 lp=vec3(0.),ls=vec3(0.);
+  float ks=m==1?.2:m==14?.26:m==3?.24:m==8?.07:m==12?.05:m==2?.03:m==0?.02:0.,gl=m==1?46.:m==14?64.:m==3?48.:m==8?26.:14.;
+  for(int i=0;i<8;i++){
     if(uLC[i].r<.001)continue;
     if(any(lessThan(vPos,uLB0[i]))||any(greaterThan(vPos,uLB1[i])))continue;
-    vec3 dl=uLP[i].xyz-vPos;float l=length(dl),f=clamp(1.-l/uLP[i].w,0.,1.);
-    lp+=uLC[i]*f*f*(.28+.72*max(dot(N,dl/max(l,1e-3)),0.));
+    vec3 dl=uLP[i].xyz-vPos;float l=length(dl),f=clamp(1.-l/uLP[i].w,0.,1.);vec3 L=dl/max(l,1e-3);
+    lp+=uLC[i]*(f*f*(.26+.74*max(dot(N,L),0.))+.06*f+.03);
+    if(ks>0.)ls+=uLC[i]*f*f*pow(max(dot(N,normalize(L+V)),0.),gl)*ks*step(0.,dot(Ng,L));
   }
-  c+=base*lp*mix(1.,ao,.6)+base*uEmitCol*uBack*(dot(Ng,V)>0.?1.:.35);
+  c+=base*lp*mix(1.,ao,.6)+ls*mix(1.,ao,.5)+base*uEmitCol*uBack*(dot(Ng,V)>0.?1.:.35);
+  /* cloth has a soft sheen at the edges it turns away on, which is most of why a cushion reads as soft */
+  if(m==13||m==11)c+=base*amb*.5*pow(1.-max(dot(N,V),0.),3.);
   o=vec4(mix(tone(c),PG,fg),1.);
   /* Gargoyle addition: the environment dissolves. With uEnv below 1 the lawn gives way to the page colour, keeping
      only the shadows, so the house stands on a studio floor (trees and hills fade in their own shaders). */
@@ -296,7 +356,7 @@ void main(){vec2 aQ=position.xy;vec3 p=aBase+uRight*(aQ.x*aST.x)+vec3(0.,aQ.y*aS
   vTF=vec3(aST.z,aST.w<0.?-aST.w*max(uTreeGain,.6):aST.w*uTreeGain,mix(1.,aFade,uFadeOn));gl_Position=uVP*vec4(p,1.);}`;
 const FS_B = `precision highp float;
 in vec2 vUV;in vec3 vPos;in vec3 vTF;
-uniform sampler2D uTex;uniform vec3 uCam,uPage,uPage2;uniform float uClipY,uAlphaCut,uK,uGrade,uResY,uEnv;
+uniform sampler2D uTex;uniform vec3 uCam,uPage,uPage2,uWB;uniform float uClipY,uAlphaCut,uK,uGrade,uResY,uEnv;
 ${CUT_U}
 out vec4 o;
 ${PAGE_FN}
@@ -304,7 +364,8 @@ ${CUT_FN}
 void main(){
   if(vPos.y<uClipY||cutAway(vPos))discard;
   vec4 t=texture(uTex,vUV);if(t.a<uAlphaCut)discard;
-  vec3 c=t.rgb/t.a;c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,vTF.x)*vTF.y;
+  /* the planting takes the same warm white balance as the house (in display terms) */
+  vec3 c=t.rgb/t.a;c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,vTF.x)*vTF.y*pow(uWB,vec3(.4545));
   c=mix(c,pageCol(),1.-exp(-length(vPos-uCam)*uK));
   float a=smoothstep(uAlphaCut,.8,t.a)*vTF.z*uEnv;if(a<.02)discard;
   o=vec4(c*a,a);
@@ -495,11 +556,11 @@ function depthRT(size) {
 /* Time-of-day stops for Engine.setSky: sun direction and colour, sky and ground light, the ground seen in glass,
    tree brightness and how strongly lamps glow against the dark. */
 const SKY = [
-  { k: 0, dir: [-.5, .6, .6], sun: [1.75, 1.66, 1.5], sky: [.75, .79, .85], gnd: [.42, .42, .38], gr: [.4, .44, .34], tree: 1, glow: 1 },
+  { k: 0, dir: [-.5, .6, .6], sun: [1.8, 1.62, 1.36], sky: [.73, .76, .81], gnd: [.46, .42, .35], gr: [.4, .44, .34], tree: 1, glow: 1 },
   { k: .38, dir: [-.8, .3, .5], sun: [1.9, 1.36, .84], sky: [.66, .64, .7], gnd: [.4, .36, .31], gr: [.38, .36, .3], tree: .92, glow: 1.12 },
   { k: .62, dir: [-.86, .13, .42], sun: [.52, .31, .27], sky: [.3, .3, .4], gnd: [.13, .12, .12], gr: [.14, .14, .14], tree: .5, glow: 1.45 },
   { k: .86, dir: [.42, .72, .45], sun: [.21, .26, .41], sky: [.14, .17, .26], gnd: [.06, .06, .06], gr: [.07, .08, .07], tree: .36, glow: 1.65 },
-  { k: 1, dir: [.42, .72, .45], sun: [.19, .24, .39], sky: [.12, .15, .24], gnd: [.05, .05, .05], gr: [.06, .07, .06], tree: .32, glow: 1.7 }
+  { k: 1, dir: [.42, .72, .45], sun: [.075, .095, .155], sky: [.055, .07, .11], gnd: [.05, .05, .05], gr: [.06, .07, .06], tree: .32, glow: 1.7 }
 ];
 const PREMUL = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation };
 const ADD = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, depthWrite: false };
@@ -538,7 +599,9 @@ export class Engine {
       uRefl: v(null), uRes: v([1, 1]), uT: v(0), uRight: v([1, 0, 0]), uK: v(o.treeK || .005), uTreeGain: v(1),
       uAO: v(null), uAOOn: v(0), uCurve: v(o.curve != null ? o.curve : .18),
       uBack: v(0), uTwo: v(0), uEnv: v(1), uClay: v(0), uDraw: v(0), uDrawCol: v([.8, .79, .75]), uFlow: v(0), uCut: v([0, -9.75, 8.1, 0]), uCutZ: v([-4.6, 5.7, 3.02, .8]),
-      uLP: v(new Float32Array(16)), uLC: v(new Float32Array(12)), uLB0: v(new Float32Array(12)), uLB1: v(new Float32Array(12))
+      uLP: v(new Float32Array(32)), uLC: v(new Float32Array(24)), uLB0: v(new Float32Array(24)), uLB1: v(new Float32Array(24)),
+      /* the grade (tone in FS_MAIN): a warm white balance and a little more colour */
+      uWB: v(o.wb || [1.045, 1, .93]), uSat: v(o.sat != null ? o.sat : 1.06)
     };
     this.night = false; this.time = 0; this.trees = []; this.water = null; this.glows = []; this.fog0 = this.U.uFog.value.slice();
     this.sMain = new THREE.Scene(); this.sRefl = new THREE.Scene(); this.sOcc = new THREE.Scene(); this.sShadow = new THREE.Scene();
@@ -585,13 +648,13 @@ export class Engine {
   addGlow(geo, q) {
     const u = { uVP: this.U.uVP, uM: { value: M4.ident() }, uFog: this.U.uFog, uC: { value: q.c || [0, 0, 0] }, uS: { value: q.s || [0, 0, 0] }, uEmit: { value: 0 }, uEmitCol: { value: q.col || GLOW }, uGain: { value: q.gain || 1 },
       uFlow: { value: q.flow || 0 }, uRim: { value: q.rim || 0 }, uSide: { value: q.side ? [...q.side, 1] : [0, 0, 0, 0] }, uCam: this.U.uCam, uT: this.U.uT, uCut: this.U.uCut, uCutZ: this.U.uCutZ, uDraw: this.U.uDraw };
-    this.add(this.g.glow, toBG(geo), this.mat(VS, FS_GLOW, u, ADD)); this.glows.push({ u, gain: q.gain || 1 }); return u;
+    this.add(this.g.glow, toBG(geo), this.mat(VS, FS_GLOW, u, ADD)); this.glows.push({ u, gain: q.gain || 1, live: q.live }); return u;
   }
   /* Gargoyle addition: a floor map (FS_GRID) on a quad, lit like the glows */
   addGrid(geo, q) {
     const u = { uVP: this.U.uVP, uM: { value: M4.ident() }, uEmit: { value: 0 }, uEmitCol: { value: q.col }, uGain: { value: q.gain || 1 },
       uFan: { value: q.fan }, uGrid: { value: [q.range, q.cell, 0, 0] }, uTgt: { value: [0, 0, 0, 0] }, uZone: { value: q.zone }, uCut: this.U.uCut, uCutZ: this.U.uCutZ, uDraw: this.U.uDraw };
-    this.add(this.g.glow, toBG(geo), this.mat(VS, FS_GRID, u, ADD)); this.glows.push({ u, gain: q.gain || 1 }); return u;
+    this.add(this.g.glow, toBG(geo), this.mat(VS, FS_GRID, u, ADD)); this.glows.push({ u, gain: q.gain || 1, live: q.live }); return u;
   }
   setWater(geo, y) {
     this.add(this.g.water, toBG(geo), this.mat(VS, FS_W, this.mainU()));
@@ -617,7 +680,7 @@ export class Engine {
     if (this.treeGeo) { this.treeGeo.dispose(); this.treeGeoD.dispose(); this.treeGeo = this.treeGeoD = null; }
     if (!n) return;
     if (!this.mTree) {
-      const base = { uVP: U.uVP, uRight: U.uRight, uCam: U.uCam, uPage: U.uPage, uPage2: U.uPage2, uGrade: U.uGrade, uResY: U.uResY, uClipY: U.uClipY, uK: U.uK, uEnv: U.uEnv, uCut: U.uCut, uCutZ: U.uCutZ, uTreeGain: U.uTreeGain, uTex: { value: this.tx.sheet } };
+      const base = { uVP: U.uVP, uRight: U.uRight, uCam: U.uCam, uPage: U.uPage, uPage2: U.uPage2, uGrade: U.uGrade, uResY: U.uResY, uClipY: U.uClipY, uK: U.uK, uEnv: U.uEnv, uCut: U.uCut, uCutZ: U.uCutZ, uTreeGain: U.uTreeGain, uWB: U.uWB, uTex: { value: this.tx.sheet } };
       this.mTree = this.mat(VS_B, FS_B, Object.assign({ uAlphaCut: { value: .3 }, uFadeOn: { value: 1 } }, base), PREMUL);
       this.mTreeD = this.mat(VS_B, FS_B, Object.assign({ uAlphaCut: { value: .5 }, uFadeOn: { value: 0 } }, base), this.depthOpts());
     }
@@ -686,7 +749,7 @@ export class Engine {
   setPage(top, bottom) { this.U.uPage.value = top; this.U.uPage2.value = bottom || top; this.U.uGrade.value = bottom ? 1 : 0; }
   setNight(on) {
     this.night = on; const U = this.U;
-    U.uSunCol.value = on ? [.16, .19, .3] : [1.75, 1.66, 1.5]; U.uSkyCol.value = on ? [.12, .15, .23] : [.75, .79, .85]; U.uGndCol.value = on ? [.05, .05, .05] : [.42, .42, .38];
+    U.uSunCol.value = on ? [.16, .19, .3] : [1.8, 1.62, 1.36]; U.uSkyCol.value = on ? [.12, .15, .23] : [.73, .76, .81]; U.uGndCol.value = on ? [.05, .05, .05] : [.46, .42, .35];
     U.uGR.value = on ? [.06, .07, .06] : [.4, .44, .34];
     U.uTreeGain.value = on ? .3 : 1;
     for (const g of this.glows) g.u.uGain.value = g.gain * (on ? 1.7 : 1);
@@ -754,7 +817,7 @@ export class Engine {
     try { Promise.all([this.sMain, this.sRefl, this.sOcc, this.sShadow, s].map(x => this.r.compileAsync(x, this.cam3))).then(ready, ready); } catch (e) { ready(); }
   }
   prime(now) {
-    this.primeReady = false; const v = this.lastView;
+    this.primeReady = false; this.primed = true; const v = this.lastView;
     if (v && !this.soft && this.ao && this.aoD) {
       /* the unseen frame: lens, glow, drawing, stars and the cut-away's ink all at once, then the real view again */
       const g = this.g, U = this.U, pv = g.poche.visible, sv = g.stars.visible, cut = U.uCut.value;
@@ -770,7 +833,7 @@ export class Engine {
      and twice the frames is not); past that, or on a 60 Hz screen, the picture stays as sharp as 60 a second
      allows. Nothing is ever measured while the picture moves: the wait would be a dropped frame. */
   tune() {
-    if (this.fixed || this.soft || !this.lastView) return false;
+    if (this.fixed || this.soft || !this.lastView || this.covered) return false;
     const a = 2, c = this.cost(3), b = Math.max(.5, c - a) / (this.q * this.q), want = B => Math.sqrt(Math.max(.05, B - a) / b), rf = this.rf || 16.7;
     let q = want(13); if (rf < 14) { const qf = want(rf * .86); if (qf >= .8) q = qf; }
     q = clamp(q, .55, 1); if (q > .96) q = 1;
@@ -816,9 +879,7 @@ export class Engine {
       const l = Math.hypot(s[0], s[2]) || 1; U.uVP.value = U.uLVP.value; U.uRight.value = [s[2] / l, 0, -s[0] / l]; U.uCam.value = [0, 0, 0]; U.uClipY.value = -1e4;
       r.setRenderTarget(this.shRT); r.render(this.sShadow, this.cam3); this.shadowDirty = false;
     }
-    const view = M4.look(cam.eye, cam.tgt, [0, 1, 0]); let proj = M4.persp(cam.fov, W / H, cam.near || .4, Math.max(700, cam.far || 0));
-    const sh = M4.ident(); sh[12] = cam.sx || 0; sh[13] = cam.sy || 0; proj = M4.mul(sh, proj);
-    this.vp = M4.mul(proj, view); this.eye = cam.eye; this.W = this.cv.clientWidth || W; this.H = this.cv.clientHeight || H;
+    const { view, proj } = this.look(cam);
     const fx = cam.tgt[0] - cam.eye[0], fz = cam.tgt[2] - cam.eye[2], fl = Math.hypot(fx, fz) || 1, fwd = [fx / fl, fz / fl], camR = fl;
     const rl = Math.hypot(view[0], view[8]) || 1; U.uRight.value = [view[0] / rl, 0, view[8] / rl];
     if (this.treeDirty) this.buildTrees();
@@ -873,6 +934,12 @@ export class Engine {
     P.uFocus.value = cam.focus || 10; P.uAmt.value = Math.min(1, cam.dof || 0); P.uMax.value = H * .011; P.uVig.value = .2 * Math.min(1, cam.dof || 0); P.uLW.value = Math.max(1.5, 1.25 * W / Math.max(1, this.cv.clientWidth)); P.uMask.value = cam.mask || 0;
     this.quadMesh.material = this.mPost; r.setRenderTarget(null); r.render(this.sQuad, this.cam3);
   }
+  /* Gargoyle addition: where the camera looks, for project, without drawing (the live house draws the frame) */
+  look(cam) { const W = this.cv.width, H = this.cv.height;
+    const view = M4.look(cam.eye, cam.tgt, [0, 1, 0]); let proj = M4.persp(cam.fov, W / H, cam.near || .4, Math.max(700, cam.far || 0));
+    const sh = M4.ident(); sh[12] = cam.sx || 0; sh[13] = cam.sy || 0; proj = M4.mul(sh, proj);
+    this.vp = M4.mul(proj, view); this.eye = cam.eye; this.W = this.cv.clientWidth || W; this.H = this.cv.clientHeight || H;
+    return { view, proj }; }
   project(p) { const c = M4.tp(this.vp, p); if (c[3] <= 0) return null; return { x: (c[0] / c[3] * .5 + .5) * this.W, y: (1 - (c[1] / c[3] * .5 + .5)) * this.H }; }
   dispose() { this.reset(); this.r.dispose(); }
 }
@@ -1108,7 +1175,7 @@ function furnish(E, g) {
 /* ---------- The villa: the reference model, one to one (furnished by furnish, above) ---------- */
 function buildVilla(E) {
   const g = new Geo(), gs = new Geo();
-  const PL = hex('#F1F0EB'), PL2 = hex('#ECEAE3'), CON = hex('#C2C0B9'), PAV = hex('#D2D0C9'), RIM = hex('#B3B1AA'), FR = hex('#2A2B29'), OAK = [1, 1, 1], OAKF = [.93, .91, .87],
+  const PL = hex('#F1F0EB'), PL2 = hex('#ECEAE3'), CON = hex('#C2C0B9'), PAV = hex('#D5CEC1'), RIM = hex('#B3B1AA'), FR = hex('#2A2B29'), OAK = [1, 1, 1], OAKF = [.93, .91, .87],
     DK = hex('#3A3936'), GL = [.62, .70, .68], GA = .1;
   const op = d => addOpening(E, g, gs, Object.assign({ frame: FR, glass: GL, ga: GA }, d)), lock = {};
   lawn(g);
@@ -1148,16 +1215,18 @@ function buildVilla(E) {
   op({ type: 'fixed', x: -.6, y: y2 + .95, z: -3.6, yaw: PI, w: 6, h: 1.4 }); op({ type: 'fixed', x: -9.6, y: y2 + .4, z: 1.8, yaw: -PI / 2, w: 2.6, h: 1.95 });
   g.box(3.25, .15, -4.18, 3.4, 3.05, 1.6, PL2, 0); g.box(-.6, .15, -4.18, 2.9, 3.05, -2.2, OAK, 1);
   /* the entrance hall the walk-through passes: an oak console under a large canvas, a bench by the door, a rug */
+  g.bv = .012;
   g.box(4.55, .165, -4.18, 6.75, .9, -3.76, OAK, 8); g.box(4.6, .9, -4.16, 6.7, .93, -3.78, DK, 0);
   g.box(4.65, 1.25, -4.18, 6.65, 2.6, -4.13, DK, 0); g.box(4.72, 1.32, -4.13, 6.58, 2.53, -4.12, hex('#D9CFC0'), 0);
   g.box(4.72, 1.32, -4.122, 5.6, 2.53, -4.115, hex('#B9A58B'), 0); g.box(5.6, 1.85, -4.122, 6.58, 2.53, -4.115, hex('#8E8576'), 0);
   g.box(5.05, .93, -4.05, 5.2, 1.22, -3.9, hex('#C9C3B8'), 0); g.box(6.2, .93, -4.02, 6.45, 1.0, -3.86, DK, 0);
+  g.bv = 0;
   g.box(-3.6, y2, -3.28, -3.45, 6.3, 3, PL2, 0); g.box(-9.2, y2, -3.2, -7.6, 6, -2.5, OAK, 8);
   /* an oak screen of fins on the blank half of the upper front, answering the oak of the entrance below */
   for (let x = -1.72; x < 2.2; x += .2) g.box(x, 3.72, 5.6, x + .045, 6.24, 5.69, OAK, 8);
-  furnish(E, g);
+  g.bv = .012; furnish(E, g); g.bv = 0;
   g.box(-11.2, 0, 10.2, -1.4, .16, 10.45, RIM, 2); g.box(-11.2, 0, 13.35, -1.4, .16, 13.6, RIM, 2); g.box(-11.2, 0, 10.45, -10.95, .16, 13.35, RIM, 2); g.box(-1.65, 0, 10.45, -1.4, .16, 13.35, RIM, 2);
-  villaDetail(E, g);
+  g.bv = .012; villaDetail(E, g); g.bv = 0;
   E.addStatic(g); E.addGlass(gs);
   const gw = new Geo(); gw.quad([[-10.95, .1, 13.35], [-1.65, .1, 13.35], [-1.65, .1, 10.45], [-10.95, .1, 10.45]], [0, 1, 0], [1, 1, 1], 0); E.setWater(gw, .1);
   const rnd = rng(7);
@@ -1170,6 +1239,13 @@ function buildVilla(E) {
   for (let z = 1.2; z < 8.4; z += 1.2 + rnd() * .5) planter(E, 'clump', -11.9 - rnd() * .4, z, 1.2 + rnd() * .5, rnd() > .5);
   for (let z = 7.2; z < 15; z += 1.7) for (const x of [3.7, 6.9]) planter(E, 'clump', x + rnd() * .3, z + rnd() * .6, 1.1 + rnd() * .45, rnd() > .5);
   for (let i = 0; i < 26; i++) { const a = rnd() * 6.283, r = 13 + rnd() * 11, x = r * Math.sin(a), z = r * Math.cos(a); if (z > 4 && Math.abs(x) < 9) continue; planter(E, 'clump', x, z, 1 + rnd() * .7, rnd() > .5); }
+  /* Gargoyle addition: a planted border along the house, so it stands in a garden rather than on a lawn: low shrubs
+     down the east flank, along the back and by the study window, broken by grasses (their own seed, so the planting
+     above keeps its places) */
+  const rb = rng(19), shrub = (x, z) => planter(E, rb() < .72 ? 'bush' : 'clump', x, z, .72 + rb() * .45, rb() > .5);
+  for (let z = -4.1; z < 5.9; z += .8 + rb() * .35) shrub(9.05 + rb() * .5, z);
+  for (let x = -7.8; x < 8.4; x += .85 + rb() * .4) shrub(x, -5.25 - rb() * .45);
+  for (let z = -4.2; z < -.9; z += .85 + rb() * .3) shrub(-8.95 - rb() * .35, z);
   return { open: st, lock, view: { az: 28, r: 33, h: 3.6, tgt: [-1.6, 2.7, 2.2], fov: 30 * RAD, sy: -.16, k: .75 } };
 }
 /* The Smart Lock U100 on the front door's leaf, 70 mm in from its free edge, its keypad at hand height. It swings
@@ -1263,11 +1339,24 @@ function cone(g, len, rad) {
 const ROOM = {
   living: [[-7.7, 0, -4.2], [3.25, 3.06, 4.2]],
   hall: [[3.25, 0, -4.2], [7.7, 3.06, 4.2]],
-  bed: [[-9.3, 3.6, -3.3], [-3.45, 6.3, 5.3]]
+  bed: [[-9.3, 3.6, -3.3], [-3.45, 6.3, 5.3]],
+  landing: [[-3.45, 3.6, -3.3], [2.1, 6.3, 5.3]]
 };
 function lamp(E, i, p, c, room) { return t => E.setLamp(i, p, [c[0] * t, c[1] * t, c[2] * t], room[0], room[1]); }
 function addDevices(E, villa) {
+  BEVEL = .012;
+  try { return devices(E, villa); } finally { BEVEL = 0; }
+}
+function devices(E, villa) {
   const FR = hex('#2A2B29'), OFF = [.2, .2, .19], LIN = hex('#E8E5DD'), D = {};
+  /* D.live (not a device, so not enumerable): what the live house (live/live.js) reads its own lamps by, where
+     they are not lamp slots */
+  Object.defineProperty(D, 'live', { value: {}, enumerable: false });
+  /* how much of each part of the house's light is let through (1, all of it): Good night takes them down one by
+     one (D.night, below), whatever the systems themselves are set to */
+  const dim = { living: 1, dining: 1, hall: 1, porch: 1, deck: 1, bed: 1 };
+  /* a lamp's shade lit from inside: a glow a hair outside the cloth, as warm as the lamp */
+  const shade = (x, y, z, r, h, gain) => { const g = new Geo(); cyl(g, [x, y, z], AY, r + .004, h + .004, [1, 1, 1], 0, 18); return E.addGlow(g, { gain }); };
   { const a = new Geo(); a.quad([[-7.7, .2, 4.1], [2.1, .2, 4.1], [2.1, 2.98, 4.1], [-7.7, 2.98, 4.1]], [0, 0, 1], [1, 1, 1], 0);
     const g1 = E.addGlow(a, { c: [-2.8, 2.3, 4.1], s: [1 / 5.6, 1 / 2.6, 0], gain: .55, side: [0, 0, 1] });
     const b = new Geo(); b.quad([[-7.62, .2, 1.4], [-7.62, .2, 4.1], [-7.62, 2.98, 4.1], [-7.62, 2.98, 1.4]], [1, 0, 0], [1, 1, 1], 0);
@@ -1290,12 +1379,12 @@ function addDevices(E, villa) {
        zone that fills while they are in it: still there, though sitting still.
        set(t): 0 to 1 is the sweep then the walk; 1 to 2 fades it all out as the camera leaves. */
     const pz = new Geo(); pz.m = M4.mul(M4.trans(-7.6, 2.58, -3.86), M4.mul(M4.rotY(PI / 2 - .42), M4.rotX(.46))); cone(pz, 5.4, 2.9); pz.m = null;
-    const zone = E.addGlow(pz, { gain: .05, rim: 1, col: [.62, .82, 1] });
+    const zone = E.addGlow(pz, { gain: .05, rim: 1, col: [.62, .82, 1], live: 1 });
     const FAN = [-7.62, -3.86, .42, 1.05], RANGE = 6.2, fq = new Geo();
     fq.quad([[-7.66, .19, -4.16], [-1.3, .19, -4.16], [-1.3, .19, 2.5], [-7.66, .19, 2.5]], [0, 1, 0], [1, 1, 1], 0);
-    const map = E.addGrid(fq, { col: [.55, .8, 1], gain: .9, fan: FAN, range: RANGE, cell: .5, zone: [-7.05, -1.05, -3.95, .45] });
+    const map = E.addGrid(fq, { col: [.55, .8, 1], gain: .9, fan: FAN, range: RANGE, cell: .5, zone: [-7.05, -1.05, -3.95, .45], live: 1 });
     const body = new Geo(); cyl(body, [0, 0, 0], AY, .19, 1, [1, 1, 1], 0, 20);
-    const who = E.addGlow(body, { gain: .26, rim: 1, col: [1, .76, .4] });
+    const who = E.addGlow(body, { gain: .26, rim: 1, col: [1, .76, .4], live: 1 });
     /* from the dining side, between the sofa and the ottoman, round to the front of the sofa, and down */
     const WALK = [[-1.6, 0, -.5], [-2.6, 0, -.12], [-3.6, 0, .32], [-4.5, 0, .5], [-5.25, 0, -.25]];
     D.presence = { set(t) {
@@ -1307,15 +1396,24 @@ function addDevices(E, villa) {
       who.uM.value = M4.mul(M4.trans(at[0], .175, at[2]), M4.scale(1, 1.72 - .55 * sit, 1));
       who.uEmitCol.value = [.7 + .3 * seen, .74 + .02 * seen, .78 - .38 * seen]; who.uEmit.value = (.3 + .7 * seen) * ss(.32, .38, k) * vis; } };
     const sofa = lamp(E, 0, [-5.4, 2.5, .9, 7.5], [1.5, 1.05, .63], ROOM.living), dine = lamp(E, 1, [.5, 1.95, 1.1, 5.5], [1.15, .83, .52], ROOM.living);
-    D.lights = { set(t) { g1.uEmit.value = g2.uEmit.value = strip.value = t; dls.forEach(u => u.uEmit.value = t); swU.value = .25 + .5 * t; sofa(t); dine(t); } }; }
+    /* the floor lamp by the lounge chair and the three pendants over the island, each a lamp of its own */
+    const flr = lamp(E, 4, [-3.72, 1.55, -.72, 4.2], [.78, .53, .31], ROOM.living), kit = lamp(E, 5, [1, 1.85, -1.2, 4.4], [.95, .7, .44], ROOM.living);
+    const flrS = shade(-3.72, 1.465, -.72, .17, .27, .55);
+    D.lights = { v: 0, set(t) { this.v = t; const a = t * dim.living, b = t * dim.dining;
+      g1.uEmit.value = a * .62 + b * .38; g2.uEmit.value = strip.value = a; dls.forEach(u => u.uEmit.value = a); swU.value = .25 + .5 * a; sofa(a); dine(b);
+      flr(a); kit(b); flrS.uEmit.value = a; } }; }
   /* Bedroom: a bedside lamp, its light in the room and behind the drawn shade (Gargoyle addition, for the story) */
-  const back = { value: 0 };
+  const back = { value: 0 }; D.live.back = back;
   { const g = new Geo(); g.box(-7.86, 3.665, -1.62, -7.36, 4.12, -1.14, [1, 1, 1], 8); g.box(-7.64, 4.12, -1.42, -7.58, 4.28, -1.36, FR, 3); E.addStatic(g);
     const sh = new Geo(); sh.box(-7.76, 4.28, -1.54, -7.46, 4.5, -1.24, OFF, 9); const su = { value: 0 }; E.addDyn(sh, null, { uEmit: su });
     const bs = new Geo(), bsl = new Geo(); bs.m = bsl.m = M4.trans(-6.92, 4.25, -1.7); switchZ1(bs, 4, bsl); bs.m = bsl.m = null; E.addStatic(bs); E.addDyn(bsl, null, { uEmit: { value: .4 }, uEmitCol: { value: [1, .97, .9] } });
     const w = new Geo(); w.quad([[-7.9, 4.62, 5.1], [-2.1, 4.62, 5.1], [-2.1, 5.95, 5.1], [-7.9, 5.95, 5.1]], [0, 0, 1], [1, 1, 1], 0);
     const gw = E.addGlow(w, { c: [-5, 5.25, 5.1], s: [1 / 3.4, 1 / 1.1, 0], gain: .5, side: [0, 0, 1] }), bl = lamp(E, 3, [-7.3, 4.65, -1.1, 7], [1.4, .92, .53], ROOM.bed);
-    D.bed = { set(t) { su.value = gw.uEmit.value = t; back.value = t * .5; bl(t); } }; }
+    /* upstairs with it: the paper lantern over the bed, the lamp on the far nightstand and the reading lamp on the
+       landing, their shades lit */
+    const lan = lamp(E, 7, [-5.75, 5.6, -.2, 5], [.85, .62, .4], ROOM.bed), land = lamp(E, 6, [-.35, 4.95, .55, 5.2], [1, .7, .42], ROOM.landing);
+    const lit = [shade(-5.75, 5.62, -.2, .3, .3, .4), shade(-4.36, 4.29, -1.4, .115, .16, .5), shade(-.35, 4.965, .55, .17, .27, .55)];
+    D.bed = { v: 0, set(t) { this.v = t; const a = t * dim.bed; su.value = gw.uEmit.value = a; back.value = a * .5; bl(a); lan(a); land(a); lit.forEach(u => u.uEmit.value = a); } }; }
   /* Shades: floor-length linen curtains on a rod across the bedroom window, each half drawn by an Aqara Curtain
      Driver E1 that rides the rod at its leading edge. Closed at night, the lamp glows through them. */
   { const xl = -8.05, xr = -1.95, half = (xr - xl) / 2, z = 5.14, y0 = 3.7, y1 = 5.9, ry = 5.93, dep = .045, n = 22;
@@ -1330,23 +1428,32 @@ function addDevices(E, villa) {
     const motor = () => { const g = new Geo(); cyl(g, [0, ry - .011 - .023, z], AX, .023, .15, AQ.W, 0); fan(g, [.1502, ry - .034, z], AY, AZ, .012, AQ.W2, 0);
       g.box(.06, ry - .013, z - .008, .09, ry, z + .008, AQ.W2, 0); return E.addDyn(g, null); };
     const L = panel(), R = panel(), mL = motor(), mR = motor();
-    D.shades = { set(t) { const w = .5 + (half - .5) * t;
+    D.shades = { geo: 1, set(t) { const w = .5 + (half - .5) * t;
       L.model = M4.mul(M4.trans(xl, 0, 0), M4.scale(w, 1, 1)); R.model = M4.mul(M4.trans(xr - w, 0, 0), M4.scale(w, 1, 1));
       mL.model = M4.trans(xl + w - .16, 0, 0); mR.model = M4.trans(xr - w + .01, 0, 0);
       /* its label rides the west motor, on the right of the frame from inside the room */
       ANCHORS.e1.p[0] = xl + w - .085; } }; }
   { const pl = new Geo(); pl.box(4.9, 2.84, 5.1, 5.7, 2.88, 5.3, OFF, 9); const porchU = { value: 0 }; E.addDyn(pl, null, { uEmit: porchU });
     const q = new Geo(); q.quad([[3.4, .15, 4.55], [7.2, .15, 4.55], [7.2, .15, 7.6], [3.4, .15, 7.6]], [0, 1, 0], [1, 1, 1], 0);
-    const pool = E.addGlow(q, { c: [5.3, .15, 5.4], s: [1 / 2, 0, 1 / 2], gain: .5 }), hall = lamp(E, 2, [5.6, 2.7, 1, 6.5], [1.2, .89, .58], ROOM.hall);
+    const pool = E.addGlow(q, { c: [5.3, .15, 5.4], s: [1 / 2, 0, 1 / 2], gain: .36 }), hall = lamp(E, 2, [5.6, 2.7, 1, 6.5], [1.2, .89, .58], ROOM.hall);
     /* the Smart Video Doorbell G4 beside the door, its button ring lit */
     const b = new Geo(), br = new Geo(); b.m = br.m = M4.trans(6.34, 1.36, 4.5); doorbell(b); doorbellRing(br); b.m = br.m = null; E.addStatic(b);
-    const ring = { value: 0 }; E.addDyn(br, null, { uEmit: ring, uEmitCol: { value: [.72, .88, 1] } });
-    const lock = villa.lock || {};
-    /* the leaf follows the door unless held (the story opens it with the scroll) */
-    D.door = { t: 0, held: null,
-      set(t) { this.t = t; if (this.held == null) villa.open.pd.forEach(i => i.set(t)); porchU.value = t; pool.uEmit.value = t; hall(t); ring.value = .35 + .65 * t; if (lock.key) lock.key.value = t; },
-      hold(x) { this.held = x; villa.open.pd.forEach(i => i.set(x == null ? this.t : x)); } }; }
-  D.slide = { set(t) { villa.open.sd.forEach(i => i.set(t)); } };
+    const ring = { value: 0 }; E.addDyn(br, null, { uEmit: ring, uEmitCol: { value: [.72, .88, 1] } }); D.live.porch = porchU;
+    const lock = villa.lock || {}, dr = { lit: 0, keys: 0, arr: 0 };
+    /* The door's parts each show the most that anything asks of them: the door system itself (t: the leaf open, the
+       porch and the hall lit; the leaf follows it unless held), the porch and hall lights alone (D.porch, the house
+       lit after dark with its door shut), the lock's keypad alone (D.keys, for its close-up), and an arrival
+       (D.arrive, for the story), which works them in the order they happen: the porch light as you come up the
+       path, the keypad, the leaf, and the hall light once the door is open. */
+    D.door = { t: 0, held: null, geo: 1,
+      apply() { const t = this.t, a = dr.arr, on = Math.max(t, dr.lit), p = Math.max(on, ss(0, .28, a));
+        villa.open.pd.forEach(i => i.set(this.held != null ? this.held : Math.max(t, ss(.24, .8, a))));
+        porchU.value = pool.uEmit.value = p * dim.porch; hall(Math.max(on, ss(.5, .92, a)) * dim.hall); ring.value = .35 + .65 * p;
+        if (lock.key) lock.key.value = Math.max(t, dr.keys, ss(.1, .24, a)); },
+      set(t) { this.t = t; this.apply(); }, hold(x) { this.held = x; this.apply(); } };
+    D.porch = { set(t) { dr.lit = t; D.door.apply(); } }; D.keys = { set(t) { dr.keys = t; D.door.apply(); } };
+    D.arrive = { geo: 1, set(t) { dr.arr = t; D.door.apply(); } }; }
+  D.slide = { geo: 1, set(t) { villa.open.sd.forEach(i => i.set(t)); } };
   /* Climate (Gargoyle addition): a split AC high on the living-room wall over the painting, breathing a cool fan
      of air into the room, and its condenser outside on the flank, whose fan turns while it runs. */
   { const g = new Geo(), W = hex('#F4F3EF'), CW = hex('#E6E5E0');
@@ -1360,11 +1467,12 @@ function addDevices(E, villa) {
     const a = new Geo(), v = (p, c) => a.v(p[0], p[1], p[2], 1, 0, 0, [c, c, c], 0);
     const p0 = [-7.44, 2.45, -.5], p1 = [-7.44, 2.45, .7], p2 = [-4.9, 1.05, 1.6], p3 = [-4.9, 1.05, -1.4];
     v(p0, 1); v(p1, 1); v(p2, 0); v(p0, 1); v(p2, 0); v(p3, 0);
-    const air = E.addGlow(a, { col: [.5, .76, 1], gain: .32, flow: .6 });
+    const air = E.addGlow(a, { col: [.5, .76, 1], gain: .32, flow: .6, live: 1 });
     const fan = new Geo(); for (let i = 0; i < 3; i++) { fan.m = M4.rotX(i * 2.0944); fan.box(-.006, -.025, .02, .006, .025, .21, OFF, 3); } fan.m = null;
     const fm = E.addDyn(fan, null), C = [-8.645, .39, -.03]; let ang = 0, on = 0;
     const pose = () => { fm.uM.value = M4.mul(M4.trans(C[0], C[1], C[2]), M4.rotX(ang)); }; pose();
     D.climate = { set(t) { on = t; du.value = air.uEmit.value = t; }, spin(dt) { if (on < .01) return false; ang += dt * 13 * on; pose(); return true; } }; }
+  let watch = 0;
   { const lens = [], cones = [];
     /* Camera G5 Pro: hung from a soffit on a short post (ceil, its height), or with its back to a wall corner */
     const mount = (p, yaw, tilt, len, rad, ceil) => {
@@ -1373,25 +1481,43 @@ function addDevices(E, villa) {
       if (ceil) { const q = M4.tp(M, [0, .044, -.07]); b.box(q[0] - .011, q[1] - .01, q[2] - .011, q[0] + .011, ceil, q[2] + .011, AQ.W, 0); fan(b, [q[0], ceil - .002, q[2]], AX, AZ, .038, AQ.W, 0); }
       E.addStatic(b);
       const l = new Geo(); l.m = M; camG5Ring(l); const lu = { value: 0 }; E.addDyn(l, null, { uEmit: lu, uEmitCol: { value: [.72, .88, 1] } }); lens.push(lu);
-      const c = new Geo(); c.m = M; cone(c, len, rad); cones.push(E.addGlow(c, { gain: .045, rim: 1 }));
+      const c = new Geo(); c.m = M; cone(c, len, rad); cones.push(E.addGlow(c, { gain: .045, rim: 1, live: 1 }));
     };
     mount([-9.7, 6.06, 5.7], -PI / 4, 22 * RAD, 7, 2.8); mount([6.5, 2.79, 5.92], 17 * RAD, 26 * RAD, 6, 2.4, 2.88);
-    D.cams = { set(t) { lens.forEach(u => u.value = t); cones.forEach(u => u.uEmit.value = t); } }; }
+    /* watch: the porch camera's cone brightens while it has someone in view (D.visitor) */
+    D.cams = { v: 0, set(t) { this.v = t; lens.forEach(u => u.value = t); cones.forEach((u, i) => u.uEmit.value = t * (i === 1 ? 1 + 2.4 * watch : 1)); } }; }
   { const b = new Geo(), hd = new Geo(), pools = [], posts = [];
     /* path lights, each its own, so they come on one after another from the house down to the gate */
     for (const z of [7.9, 10.4, 12.9, 15.4]) for (const x of [4.15, 6.45]) {
       b.box(x - .055, .06, z - .055, x + .055, .62, z + .055, FR, 3);
       const h = new Geo(); h.box(x - .065, .62, z - .065, x + .065, .72, z + .065, OFF, 9); const u = { value: 0 }; E.addDyn(h, null, { uEmit: u });
       const q = new Geo(); q.quad([[x - 1.6, .07, z - 1.6], [x + 1.6, .07, z - 1.6], [x + 1.6, .07, z + 1.6], [x - 1.6, .07, z + 1.6]], [0, 1, 0], [1, 1, 1], 0);
-      posts.push({ d: (z - 7.9) / 7.5, u, pool: E.addGlow(q, { c: [x, .07, z], s: [1 / 1.6, 0, 1 / 1.6], gain: .42 }) });
+      posts.push({ d: (z - 7.9) / 7.5, u, x, z, pool: E.addGlow(q, { c: [x, .07, z], s: [1 / 1.6, 0, 1 / 1.6], gain: .3 }) });
     }
     const dl = []; for (let x = -8.9; x < 2.2; x += 1.85) dl.push([x, 5.05]); for (let z = 3.2; z > 1; z -= 1.9) dl.push([-8.8, z]);
     for (const [x, z] of dl) { hd.box(x - .07, 3.335, z - .07, x + .07, 3.348, z + .07, OFF, 9);
       const q = new Geo(); q.quad([[x - 1.4, .145, z - 1.4], [x + 1.4, .145, z - 1.4], [x + 1.4, .145, z + 1.4], [x - 1.4, .145, z + 1.4]], [0, 1, 0], [1, 1, 1], 0);
-      pools.push(E.addGlow(q, { c: [x, .145, z], s: [1 / 1.4, 0, 1 / 1.4], gain: .3 })); }
+      pools.push(E.addGlow(q, { c: [x, .145, z], s: [1 / 1.4, 0, 1 / 1.4], gain: .22 })); }
     E.addStatic(b); const headU = { value: 0 }; E.addDyn(hd, null, { uEmit: headU });
-    D.garden = { set(t) { headU.value = t; pools.forEach(u => u.uEmit.value = t);
+    Object.assign(D.live, { posts: posts.map(p => ({ u: p.u, at: [p.x, p.z] })), soffit: { u: headU, at: dl } });
+    D.garden = { v: 0, set(t) { this.v = t; const d = t * dim.deck; headU.value = d; pools.forEach(u => u.uEmit.value = d);
       posts.forEach(p => { const k = clamp((t - p.d * .55) / .45, 0, 1); p.u.value = p.pool.uEmit.value = k * k * (3 - 2 * k); }); } }; }
+  /* Good night (Gargoyle addition, for the story): the house put to bed. 0, the evening as it is; 1, asleep. The
+     dining and living lights, the hall, the porch and the soffit lights go out in turn, and the bedside lamp last,
+     since that is where the switch was pressed. What stays on is what works through the night: the path lights
+     and the cameras. */
+  D.night = { set(g) {
+    dim.dining = 1 - ss(0, .2, g); dim.living = 1 - ss(.12, .38, g); dim.hall = 1 - ss(.3, .52, g); dim.porch = 1 - ss(.42, .62, g); dim.deck = 1 - ss(.52, .76, g); dim.bed = 1 - ss(.72, 1, g);
+    D.lights.set(D.lights.v); D.door.apply(); D.garden.set(D.garden.v); D.bed.set(D.bed.v); } };
+  /* Away (Gargoyle addition, for the story): someone comes up the path while nobody is home. A faint figure walks
+     in from the gate; where the porch camera's view begins it is seen (it turns warm and the camera's cone
+     brightens) and it stops on the path, well short of the door. set(t): 0 to 1 is the walk. seen says whether
+     the camera has it, and ANCHORS.visitor rides over its head for the label. */
+  { const body = new Geo(); cyl(body, [0, 0, 0], AY, .2, .83, [1, 1, 1], 0, 20); cyl(body, [0, .86, 0], AY, .105, .14, [1, 1, 1], 0, 16);
+    const who = E.addGlow(body, { gain: .26, rim: 1, col: [1, .76, .4], live: 1 });
+    D.visitor = { seen: 0, set(t) { const z = 16.2 - 7.1 * ss(.03, .88, t), here = ss(0, .05, t), seen = (1 - ss(10.5, 11.6, z)) * here;
+      who.uM.value = M4.mul(M4.trans(5.3, .06, z), M4.scale(1, 1.74, 1)); who.uEmitCol.value = [.7 + .3 * seen, .74 + .02 * seen, .78 - .38 * seen];
+      who.uEmit.value = here * (.32 + .68 * seen); this.seen = seen; ANCHORS.visitor.p[2] = z; watch = seen; D.cams.set(D.cams.v); } }; }
   for (const k in D) Object.assign(D[k], DEVICES[k]);
   return D;
 }
@@ -1476,17 +1602,35 @@ function lerpView(a, b, t) { const d = ((b.az - a.az + 540) % 360) - 180, L = (x
 const facing = (dv, eye) => { const a = dv.anchor, dx = eye[0] - a[0], dy = eye[1] - a[1], dz = eye[2] - a[2]; return (dx * dv.n[0] + dy * dv.n[1] + dz * dv.n[2]) / Math.hypot(dx, dy, dz); };
 const REDUCE = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* What each device shows comes from three hands, the nearest first: the visitor's (user: a switch pressed on the
+   page stays as they set it), the scroll's (hold: a device the story works directly, 0 to 1) and its chapter's
+   (set: on or off, eased over --dur-state). When the visitor lets go, the device eases back to the story. */
 function deviceRig(E, villa, initial) {
-  const D = addDevices(E, villa), st = {}, held = {};
-  for (const k in D) { const on = initial[k] ? 1 : 0; st[k] = { t: on, to: on }; D[k].set(smooth(on)); }
+  const D = addDevices(E, villa), st = {}, held = {}, ov = {}, out = {}, shown = {};
+  for (const k in D) { const on = initial[k] ? 1 : 0; st[k] = { t: on, to: on }; D[k].set(shown[k] = smooth(on)); }
+  const mix = (a, b, t) => a + (b - a) * t;
+  const want = k => { const o = ov[k]; return o ? mix(o.from, o.to, o.lin ? o.w : smooth(o.w)) : held[k] != null ? held[k] : smooth(st[k].t); };
+  /* only what moves (a door, a curtain) asks for the sun's shadows again; a light changing does not */
+  const put = k => { let v = want(k); const o = out[k]; if (o) v = mix(v, o.from, smooth(o.w));
+    if (v === shown[k]) return false; shown[k] = v; D[k].set(v); if (D[k].geo) E.shadowDirty = true; return true; };
   return {
     D, st,
     set(map) { for (const k in map) if (st[k]) st[k].to = map[k] ? 1 : 0; },
+    value: k => shown[k],
     /* hold: a device the scroll works directly (0 to 1), or null to hand it back to its chapter's state */
-    hold(k, x) { if (!D[k] || held[k] === x) return false; held[k] = x; D[k].set(x != null ? x : smooth(st[k].t)); E.shadowDirty = true; return true; },
+    hold(k, x) { if (!D[k] || held[k] === x) return false; held[k] = x; return put(k); },
+    /* user: the visitor sets a device to v, reached in sec seconds (o.from: where it starts, if not where it is;
+       o.lin: at an even pace). user(k, null) gives it back. */
+    user(k, v, sec, o) { if (!D[k]) return;
+      if (v == null) { if (ov[k]) { delete ov[k]; if (Math.abs(want(k) - shown[k]) > .03) out[k] = { from: shown[k], w: 1 }; } return; }
+      delete out[k]; sec = sec || .6; if (REDUCE()) sec = Math.min(sec, .3);
+      ov[k] = { from: o && o.from != null ? o.from : shown[k], to: v, w: 0, sp: 1 / sec, lin: !!(o && o.lin) }; },
     step(dt) { let moving = false; const sp = REDUCE() ? 1 / .3 : 1 / 1.5;
-      for (const k in st) { const s = st[k]; if (s.t !== s.to) { s.t = s.to > s.t ? Math.min(s.to, s.t + dt * sp) : Math.max(s.to, s.t - dt * sp); if (held[k] == null) D[k].set(smooth(s.t)); moving = true; } }
-      if (moving) E.shadowDirty = true; return moving; }
+      for (const k in st) { const s = st[k]; if (s.t !== s.to) { s.t = s.to > s.t ? Math.min(s.to, s.t + dt * sp) : Math.max(s.to, s.t - dt * sp); moving = true; } }
+      for (const k in ov) { const o = ov[k]; if (o.w < 1) { o.w = Math.min(1, o.w + dt * o.sp); moving = true; } }
+      for (const k in out) { const o = out[k]; o.w -= dt / .5; if (o.w <= 0) delete out[k]; moving = true; }
+      for (const k in D) if (put(k)) moving = true;
+      return moving; }
   };
 }
 function themeWatch(fn, L) { const mo = new MutationObserver(fn); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); if (L) L.add(() => mo.disconnect()); return mo; }
@@ -1674,7 +1818,11 @@ export const ANCHORS = {
   switch: { p: [-7.655, 1.115, 1.3], n: [1, 0, 0] }, t1: { p: [-7.655, 1.6, 1.21], n: [1, 0, 0] },
   fp2: { p: [-7.6, 2.47, -3.86], n: [1, 0, 0] }, bsw: { p: [-6.92, 4.185, -1.68], n: [0, 0, 1] },
   rLiving: { p: [-5.2, .3, 1.7], n: [0, 1, 0] }, rDining: { p: [.5, .3, 2.5], n: [0, 1, 0] },
-  rKitchen: { p: [1, 1.1, -1.2], n: [0, 1, 0] }, rHall: { p: [5.6, .3, .4], n: [0, 1, 0] }
+  rKitchen: { p: [1, 1.1, -1.2], n: [0, 1, 0] }, rHall: { p: [5.6, .3, .4], n: [0, 1, 0] },
+  /* Good night's notes on the house seen whole: the living-room glass, the front door, the corner camera, the
+     path, and whoever comes up it while the house is away (D.visitor moves this one) */
+  nLights: { p: [-4.4, 1.7, 4.5], n: [0, 0, 1] }, nDoor: { p: [5.3, 1.55, 4.5], n: [0, 0, 1] }, nCams: { p: [-9.6, 5.93, 5.7], n: [0, 0, 1] },
+  nPath: { p: [6.45, .62, 10.4], n: [0, .3, .95] }, visitor: { p: [5.3, 2.02, 16.2], n: [0, 0, 1] }
 };
 /* A shot is an orbit around tgt: azimuth (deg), radius and absolute eye height, vertical fov (deg). sx and sy
    shift the lens (the house sits right of the words on a wide screen, above them on a phone: syN). On a screen
@@ -1690,51 +1838,59 @@ export const ANCHORS = {
    turn and rests on it: k, the device (its label and its row in the chapter); tgt, the point it frames; eye, where
    it looks from (or push, how far in from the chapter's shot along the line of sight); size, the frame's height in
    metres at tgt (or fov, degrees); via, points the move passes through; scrub [key, from, to], a device that works
-   with the scroll while it is in view (-1 the start of the move in, 0 to 1 across the rest on it). */
+   with the scroll while it is in view (-1 the start of the move in, 0 to 1 across the rest on it); tap, the device
+   the visitor can work there, by its switch on the page or by touching the thing itself.
+   night [from, to]: the stretch of a chapter's hold over which the house is put to bed (D.night). */
 export const SHOTS = {
   hero: { tgt: [-2.9, 3.1, 1.5], az: 24, r: 38, h: 4.3, fov: 30, sx: -.08, sy: -.38, syN: -.22, kAsp: 1.2, drift: 8, on: { cams: 1 } },
   systems: { tgt: [-1.6, 2.4, 1.2], az: 334, r: 47, h: 17.5, fov: 30, sx: .34, sy: -.02, syN: .3, kAsp: 1.1, drift: 10, env: 0, clay: .6, lean: .32,
     cycle: ['lights', 'shades', 'climate', 'door', 'cams'], on: {} },
-  entrance: { tgt: [5.8, 1.75, 4.6], az: 22, r: 7.8, h: 1.75, fov: 30, sx: .3, syN: .32, kAsp: .9, drift: 5, on: { door: 1, cams: 1 },
+  entrance: { tgt: [5.8, 1.75, 4.6], az: 22, r: 7.8, h: 1.75, fov: 30, sx: .3, syN: .32, kAsp: .9, drift: 5, on: { cams: 1, keys: 1 },
     beats: [
       { k: 'cam2', tgt: [6.5, 2.76, 5.93], push: .72, size: .5 },
       { k: 'bell', tgt: [6.34, 1.33, 4.53], push: .8, size: .42 },
-      { k: 'lock', tgt: [5.895, 1.25, 4.56], push: .8, size: .5 },
-      /* and the door opens on its own as you come up to it */
-      { k: 'lock', eye: [5.75, 1.62, 9.4], tgt: [5.35, 1.45, 4.2], fov: 34, scrub: ['door', -1, .45] }] },
+      { k: 'lock', tgt: [5.895, 1.25, 4.56], push: .8, size: .5, tap: 'arrive' },
+      /* and you come home: by now it is dusk (the chapter's light goes as it is read). From the path the porch
+         light comes on, the lock opens, the door swings in and the hall lights up behind it */
+      { k: 'lock', eye: [5.75, 1.62, 9.4], tgt: [5.35, 1.45, 4.2], fov: 34, scrub: ['arrive', -1, .62], tap: 'arrive' }] },
   /* in through the front door, along the hall and into the living room */
   living: { tgt: [-6.4, 1.45, .2], az: 64.8, r: 7.5, h: 1.62, fov: 52, push: 0, sx: .22, syN: .18, kAsp: 1.5, drift: 4, scrub: 'slide', walk: 1,
     via: [[5.5, 1.62, 6.8], [5.5, 1.62, 4.3], [5.2, 1.62, 2.75], [3.5, 1.62, 2.85]],
     on: { lights: 1, climate: 1, cams: 1 },
     beats: [
-      { k: 'strip', eye: [-2.75, 1.55, 3.35], tgt: [-5.5, 2.3, 1.2], size: 2.5, scrub: ['lights', -.2, .65] },
-      { k: 'switch', eye: [-6.15, 1.32, 1.62], tgt: [-7.68, 1.2, 1.3], size: .36 },
-      { k: 'ac', also: ['t1'], eye: [-4.5, 1.8, 1.7], tgt: [-7.6, 2.0, .55], size: 1.9 },
+      { k: 'strip', eye: [-2.75, 1.55, 3.35], tgt: [-5.5, 2.3, 1.2], size: 2.5, scrub: ['lights', -.2, .65], tap: 'lights' },
+      { k: 'switch', eye: [-6.15, 1.32, 1.62], tgt: [-7.68, 1.2, 1.3], size: .36, tap: 'lights' },
+      { k: 'ac', also: ['t1'], eye: [-4.5, 1.8, 1.7], tgt: [-7.6, 2.0, .55], size: 1.9, tap: 'climate' },
       /* the presence sensor: the floor above wipes away and the camera rises to look down into the room, the sensor
          in the far corner and its map of the floor below it, as its app shows the room */
       { k: 'fp2', eye: [-.2, 7.4, 5.4], tgt: [-5.5, .9, -1.4], size: 8.4, sizeN: 14, cut: 3.02, dof: .2, scrub: ['presence', -.4, .95, 1] }] },
-  /* out through the open glass, up the front of the house to the bedroom window */
-  bedroom: { tgt: [-5, 5.05, 5.4], az: 350, r: 14, h: 3.9, fov: 30, sx: .28, syN: .32, kAsp: .95, drift: 5, walk: [.3, .62],
-    via: [[.6, 1.75, 2.8], [.9, 1.85, 5.8]], on: { shades: 1, bed: 1, cams: 1 },
+  /* dusk: up out of the living room and back over the garden, the house lit behind it */
+  garden: { tgt: [-3.5, 1, 9.6], az: 62, r: 21, h: 3.4, fov: 32, sx: .26, syN: .3, kAsp: 1.1, drift: 6,
+    on: { garden: 1, cams: 1, lights: 1, climate: 1, porch: 1 },
     beats: [
-      { k: 'bsw', eye: [-6.6, 4.62, 0], tgt: [-6.92, 4.27, -1.68], size: .5, via: [[-5.75, 5.3, 7.4], [-5.75, 5.2, 4.7]] },
+      { k: 'path', eye: [5.3, 1.05, 14.9], tgt: [6.45, .55, 12.9], size: 1.0, scrub: ['garden', -.3, .7], tap: 'garden' },
+      { k: 'cams', eye: [-11.3, 5.2, 7.6], tgt: [-9.7, 6.02, 5.72], size: .55 }] },
+  /* night: back from the corner camera to the bedroom window, then in through it */
+  bedroom: { tgt: [-5, 5.05, 5.4], az: 350, r: 14, h: 3.9, fov: 30, sx: .28, syN: .32, kAsp: .95, drift: 5,
+    on: { shades: 1, bed: 1, cams: 1, lights: 1, garden: 1, porch: 1 },
+    beats: [
+      { k: 'bsw', eye: [-6.6, 4.62, 0], tgt: [-6.92, 4.27, -1.68], size: .5, via: [[-5.75, 5.3, 7.4], [-5.75, 5.2, 4.7]], tap: 'bed' },
       /* then it turns round from the foot of the bed to the window's west half, where the curtain and its motor
          run from gathered open at the edge of the frame to closed in the middle */
-      { k: 'e1', eye: [-5.4, 5.1, .2], tgt: [-6.35, 5.2, 5.14], size: 3.5, sizeN: 6.4, turn: 1, scrub: ['shades', .05, .85] }] },
-  /* out along the landing, through the glass onto the terrace, and down over the garden */
-  garden: { tgt: [-3.5, 1, 9.6], az: 62, r: 21, h: 3.4, fov: 32, sx: .26, syN: .3, kAsp: 1.1, drift: 6, walk: [.36, .66],
-    via: [[-3.2, 5.1, 4.35], [1.4, 5.1, 2.4], [4.6, 5.4, 2.2]], on: { garden: 1, cams: 1, shades: 1 },
-    beats: [
-      { k: 'path', eye: [5.3, 1.05, 14.9], tgt: [6.45, .55, 12.9], size: 1.0, scrub: ['garden', -.3, .7] },
-      { k: 'cams', eye: [-11.3, 5.2, 7.6], tgt: [-9.7, 6.02, 5.72], size: .55 }] },
+      { k: 'e1', eye: [-5.4, 5.1, .2], tgt: [-6.35, 5.2, 5.14], size: 3.5, sizeN: 6.4, turn: 1, scrub: ['shades', .05, .85], tap: 'shades' }] },
+  /* Good night: out along the landing, through the glass onto the terrace and away to where the day began, the
+     whole house in the frame as it was at noon, now lit from inside. Over the hold it is put to bed (night). */
+  night: { tgt: [-2.2, 2.9, 1.5], az: 27, r: 40, h: 4.7, fov: 30, sx: .25, sy: -.04, syN: .3, kAsp: 1.25, drift: 6, walk: [.22, .54],
+    via: [[-3.2, 5.1, 4.35], [1.4, 5.1, 2.4], [4.6, 5.4, 2.2]], night: [.16, .8],
+    on: { lights: 1, bed: 1, shades: 1, garden: 1, cams: 1, porch: 1 } },
   /* the last chapter: the house at night with its roof off turns into its own plan, drawn on the night page, as the
      estimate is read (see flatten) */
-  plan: { tgt: [-.9, .4, .6], az: 16, r: 26.5, h: 31, fov: 30, sx: .36, syN: .42, kAsp: 1.2, drift: 6, env: 0, clay: .3, cut: 3.02,
+  plan: { tgt: [-.9, .4, .6], az: 16, r: 26.5, h: 31, fov: 30, sx: .36, syN: .42, kAsp: 1.2, drift: 6, env: 0, clay: .1, cut: 3.02,
     flat: { at: [.06, .6], az: 0, tgt: [-1.9, .4, 3.5], size: 17, w: 42, fov: 3, cut: 1.25, tgtN: [-1.2, .4, 2.4], wN: 24, syN: .55 },
     on: { lights: 1, door: 1, climate: 1, garden: 1 } },
-  process: { tgt: [-.9, .4, .3], az: 310, r: 25, h: 29, fov: 30, sx: .36, syN: .3, kAsp: 1.2, drift: 14, env: 0, clay: .3, cut: 3.02,
+  process: { tgt: [-.9, .4, .3], az: 310, r: 25, h: 29, fov: 30, sx: .36, syN: .3, kAsp: 1.2, drift: 14, env: 0, clay: .1, cut: 3.02,
     on: { lights: 1, door: 1, climate: 1, garden: 1, cams: 1 } },
-  proof: { tgt: [-1.2, 3, 0], az: 206, r: 50, h: 7.5, fov: 30, sx: .42, sy: -.04, syN: .4, kAsp: 1.2, drift: 12, on: { lights: 1, shades: 1, bed: 1, cams: 1, garden: 1 } },
+  proof: { tgt: [-1.2, 3, 0], az: 206, r: 50, h: 7.5, fov: 30, sx: .42, sy: -.04, syN: .4, kAsp: 1.2, drift: 12, on: { lights: 1, shades: 1, bed: 1, cams: 1, garden: 1, porch: 1 } },
   journal: { tgt: [-1, 2, 1], az: 128, r: 52, h: 22, fov: 28, sx: .36, syN: .42, kAsp: 1.2, drift: 16, fade: 1, on: { lights: 1, shades: 1, bed: 1, garden: 1, cams: 1 } }
 };
 const lerp = (a, b, t) => a + (b - a) * t, lerp3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
@@ -1842,15 +1998,59 @@ export async function story(stage, line, signal) {
      on the same stage (a remount, a hot reload) never inherits a context the last one released. If the GPU drops
      the context while the story runs, the page falls back to its sky alone rather than a frozen frame. */
   const canvas = document.createElement('canvas'); canvas.className = 'hm-stage__scene';
+  canvas.style.opacity = '0'; canvas.style.transition = 'none';      // its opacity is set here, frame by frame (engO)
   stage.prepend(canvas); L.add(() => { canvas.remove(); stage.classList.remove('ready'); });
   L.on(canvas, 'webglcontextlost', e => { if (!L.dead) { e.preventDefault(); document.documentElement.classList.add('no3d'); } });
   const E = await boot(canvas, {}, L);
   if (!E) { if (!L.dead) document.documentElement.classList.add('no3d'); return null; }
   E.setRing(280, -10, 98, 6); E.addStars();
-  const villa = buildVilla(E), rig = deviceRig(E, villa, {}), D = rig.D;
+  /* What the engine builds that the live house (live/live.js) draws too, kept as it is built: every moving part
+     (doors, sliding glass, windows, the lock, the curtains, the condenser's fan, lit lenses and lamp heads) with the
+     matrix and light the story sets on it, the devices' own hardware, and the devices' signals (camera cones, the
+     presence map, the air from the AC, a visitor). The live house reads them every frame, so the two never differ. */
+  const cap = { dyn: [], stat: [], glow: [] }, own = { addDyn: E.addDyn, addStatic: E.addStatic };
+  let devs = false;
+  E.addDyn = function (g, gg, x) { const r = own.addDyn.call(this, g, gg, x);
+    cap.dyn.push({ g: g && g.a.length ? g.a : null, gg: gg && gg.a.length ? gg.a : null, uM: r.uM, x: x || {} }); return r; };
+  E.addStatic = function (g) { if (devs && g.a.length) cap.stat.push(g.a); return own.addStatic.call(this, g); };
+  const villa = buildVilla(E); devs = true;
+  const rig = deviceRig(E, villa, {}), D = rig.D;
+  delete E.addDyn; delete E.addStatic;
+  for (const m of E.g.glow.children) { const g = E.glows.find(o => o.u === m.material.uniforms); if (g && g.live) cap.glow.push({ geo: m.geometry, u: g.u, grid: !!g.u.uFan }); }
+  Object.assign(cap, { live: D.live, U: E.U, shaders: { VS, FS_GLOW, FS_GRID } });
+  /* ?gdebug: the rig on window, to read what each device is showing */
+  if (/[?&]gdebug\b/.test(location.search)) window.__rig = rig;
   const names = line.shots, shots = names.map(n => SHOTS[n] || SHOTS.hero), idx = n => names.indexOf(n);
+  /* The house is drawn live (live/live.js): both storeys, furnished, in their garden, modelled, planted and lit in
+     three.js, on a canvas laid over this one and seen through this camera, with the sun or the moon and the house's
+     own lamps as the story sets them. It weighs some 18 MB, so it is fetched once the page has loaded and is idle,
+     and only on a wide screen with a real GPU and no request to save data (?live=1 forces it, ?live=0 leaves it
+     out); until it is ready, and on a phone, this engine draws the house. The last chapter's plan is a drawing,
+     which this engine makes: the live house gives way to it over the flight there. */
+  const PLAN = idx('plan'), qLive = new URLSearchParams(location.search).get('live'), nav = navigator;
+  const liveOK = names.length > 1 && !E.soft && qLive !== '0' && (qLive === '1' || (window.matchMedia('(min-width: 981px)').matches
+    && !(nav.connection && nav.connection.saveData) && !((nav.deviceMemory || 8) < 4)));
+  const liveWeight = v => { if (PLAN < 0) return 1; const d = v.s - PLAN; return d <= -1 ? 1 : d >= 0 ? 0 : 1 - ss(.5, .92, 1 + d); };
+  let liveP = null, liveS = null, liveA = 0, stillAt = 0, loaded = document.readyState === 'complete', liveLost = false;
+  /* This engine's own house is never seen where the live house is to be: until the live house is ready (and while it
+     comes in again after a cut) the stage shows only its sky there, and the live house comes in over the sky. So the
+     engine's picture is seen only where the live house gives way to the plan, or where the live house will not come
+     at all (a phone, a slow machine, a failure); engA is its own fade in (as the page opens, after a cut), engB its
+     return under the live house once that is fully in, so the flight to the plan dissolves from house to drawing as
+     before. */
+  let engA = 0, engB = 0, engO = -1, seen = false;
+  const liveOn = () => liveOK && !liveLost && !(liveS && liveS.slow);
+  const engShare = v => (liveOn() ? Math.max(1 - liveWeight(v), engB) : 1);
+  const marksEl = stage.querySelector('.hm-marks');
+  if (!loaded) L.on(window, 'load', () => { loaded = true; }, { once: true });
+  /* the live house does its heavier warming up only while the page is still, so a scroll never stutters for it */
+  const quiet = () => new Promise(r => { const t = () => (L.dead || performance.now() - stillAt > 400 ? r() : setTimeout(t, 100)); t(); });
   const marks = [...stage.querySelectorAll('[data-mark]')].map(el => ({ el, ch: idx(el.dataset.ch), k: el.dataset.mark, a: ANCHORS[el.dataset.mark], shown: null,
-    n: el.classList.contains('hm-mark--n'), fixL: el.classList.contains('hm-mark--l'), left: el.classList.contains('hm-mark--l'), also: el.hasAttribute('data-also'), pw: 0 }));
+    n: el.classList.contains('hm-mark--n'), fixL: el.classList.contains('hm-mark--l'), left: el.classList.contains('hm-mark--l'), also: el.hasAttribute('data-also'), pw: 0,
+    /* a note that waits for the house: at, how far Good night has gone before it shows; sc 'away', only once the camera has someone */
+    at: el.dataset.at != null ? +el.dataset.at : null, sc: el.dataset.sc || '', next: 9 }));
+  /* on a narrow screen the house is small and these notes would sit on each other, so each gives way to the next */
+  marks.filter(m => m.at != null).sort((a, b) => a.at - b.at).forEach((m, i, all) => { if (all[i + 1]) m.next = all[i + 1].at; });
   /* each toured chapter's rows, one per device, lit while the camera rests on it; a row is also a way to go there */
   const rows = line.chapters.map(ch => [...ch.querySelectorAll('[data-beat]')]);
   let rowOn = '';
@@ -1862,7 +2062,38 @@ export async function story(stage, line, signal) {
   const st = { dirty: true, ripple: true, vis: true }, reduce = REDUCE();
   let intro = reduce || E.soft || scrollY > 8 ? 1 : 0, active = -1, last = '', first = true;
   /* focus: the system a visitor points at (or the next in the cycle) in a chapter that lists systems */
-  let focus = null, hover = false, cycleT = 0, cycleI = -1, leanW = 0, leanP = [0, 0, 0], slideV = -1, doorV = -1;
+  let focus = null, hover = false, cycleT = 0, cycleI = -1, leanW = 0, leanP = [0, 0, 0], slideV = -1;
+  /* The visitor's hand. A device in close-up can be worked, by the switch beside its name or by touching the thing
+     itself on the house, and in the Good night chapter the scenes can be run by name. What they set stays as they
+     set it until they leave the chapter; then the house goes back to the story. */
+  const root = stage.parentElement || stage, SEC = { shades: 2.2, arrive: 2.4, garden: 1.4, lights: .5, bed: .5 }, mine = new Set();
+  const chOf = el => line.chapters.findIndex(ch => ch.contains(el));
+  const taps = [...root.querySelectorAll('[data-tap]')].map(el => ({ el, k: el.dataset.tap, ch: chOf(el), on: null }));
+  const sceneEls = [...root.querySelectorAll('[data-scene]')], says = root.querySelector('[data-scene-says]');
+  let scene = null, sceneOn = '', queue = null, lastCam = null;
+  const work = (k, v, sec, o) => { rig.user(k, v, sec || SEC[k] || .6, o); mine.add(k); st.dirty = true; };
+  const toggle = k => work(k, rig.value(k) > .5 ? 0 : 1);
+  const letGo = () => { mine.forEach(k => rig.user(k, null)); mine.clear(); scene = queue = null; };
+  const runScene = name => { scene = name; queue = null;
+    /* Away: the house dark and shut, and someone comes up the path for the camera to find */
+    if (name === 'away') { work('night', 1, 1.6); work('visitor', 1, 9, { from: 0, lin: 1 }); return; }
+    work('visitor', 0, .4);
+    if (name === 'evening') work('night', 0, 1.2);
+    /* Good night starts from the evening: if the house is already dark, its lights come back first */
+    else if (rig.value('night') > .1) { work('night', 0, .5); queue = { t: .7, fn: () => work('night', 1, 4.6) }; }
+    else work('night', 1, 4.6); };
+  taps.forEach(t => L.on(t.el, 'click', () => { if (t.ch === active) toggle(t.k); }));
+  sceneEls.forEach(el => L.on(el, 'click', () => { if ((shots[active] || {}).night) runScene(el.dataset.scene); }));
+  /* the thing itself: a click within reach of the point the close-up frames */
+  const tapAt = (x, y) => { const v = line.read(), sh = shots[v.i], c = lastCam;
+    if (!c || !sh || !sh.beats || v.u > 0 || c.beat < 1 || c.bw < .6) return null;
+    const b = sh.beats[c.beat - 1], p = b.tap && E.project(b.tgt); if (!p) return null;
+    const r = canvas.getBoundingClientRect(); return Math.hypot(x - r.left - p.x, y - r.top - p.y) < Math.min(r.width, r.height) * .2 ? b.tap : null; };
+  const WORDS = 'a,button,input,select,textarea,label,summary';
+  L.on(root, 'click', e => { if (e.target.closest(WORDS)) return; const k = tapAt(e.clientX, e.clientY); if (k) toggle(k); });
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) { let cur = '';
+    L.on(root, 'pointermove', e => { const c = e.pointerType === 'mouse' && !e.target.closest(WORDS) && tapAt(e.clientX, e.clientY) ? 'pointer' : ''; if (c !== cur) root.style.cursor = cur = c; }, { passive: true });
+    L.add(() => { root.style.cursor = ''; }); }
   /* The house answers the hand: with a mouse, the camera leans a little toward the pointer, so the picture has
      depth before anything is scrolled. Not in a close-up (the lens is busy) and not with reduced motion. */
   let px = 0, py = 0, lx = 0, ly = 0;
@@ -1903,6 +2134,8 @@ export async function story(stage, line, signal) {
   const narrow = window.matchMedia('(max-width: 980px)');
   function shown(m, v, cam) {
     const sh = shots[m.ch];
+    if (m.sc === 'away') return v.i === m.ch && v.u === 0 && D.visitor.seen > .5;
+    if (m.at != null) { const g = rig.value('night'); return v.i === m.ch && v.u < .2 && g >= m.at && !(narrow.matches && g >= m.next); }
     /* on a phone the lit row names the device in close-up, and a label would land on the words */
     if (narrow.matches && sh && sh.beats && v.i === m.ch && v.u === 0 && cam.beat > 0) return false;
     if (!sh || !sh.beats) return Math.abs(v.s - m.ch) < .34;
@@ -1934,10 +2167,30 @@ export async function story(stage, line, signal) {
     }
   }
   onVis(stage, vis => { st.vis = vis; if (vis) st.dirty = true; }, L);
-  run(E, dt => {
+  run(E, (dt, now) => {
+    /* the scroll's glide stepped to this frame first, so the camera drawn is this frame's (storyline, tick) */
+    if (line.tick) line.tick(now);
     const v = line.read(); let moving = rig.step(dt);
-    if (intro < 1) { intro = Math.min(1, intro + dt / 1.8); moving = true; }
-    if (v.active !== active) { active = v.active; focus = null; cycleI = -1; cycleT = 1e9; hover = false; apply();
+    if (liveOK && !liveP && loaded && liveWeight(v) > 0) {
+      const asp = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+      liveP = import('./live/live.js').then(m => { const w = line.read();
+        return m.live(canvas, { cam: camAt(w, asp), signal, quiet, cap, sky: w.sky, state: { k: w.k, sky2: w.sky2, sun: E.sun, t: E.time } }); })
+        .then(s => { if (!s) { liveLost = true; engA = 0; st.dirty = true; return; } if (L.dead) { s.dispose(); return; } liveS = s; L.add(() => s.dispose()); st.dirty = true;
+          if (/[?&]gdebug\b/.test(location.search)) window.__live = s; })
+        .catch(e => { liveLost = true; engA = 0; st.dirty = true; console.warn('[house-scene] live', e); });
+    }
+    /* it comes in over a moment once it is ready, and again after a cut; this engine's picture as the page opens and
+       after a cut (as --dur-scene), and under the live house once that is in (engShare) */
+    const cutNow = root.classList.contains('cut');
+    if (cutNow) { engA = 0; engB = 0; }
+    if (liveS) { if (cutNow) liveA = 0;
+      if (liveA < 1 && !liveS.slow) { liveA = Math.min(1, liveA + dt / .8); if (liveWeight(v) > 0) moving = true; } }
+    if (!first && engA < 1) { engA = Math.min(1, engA + dt / .7); if (engShare(v) > 0) moving = true; }
+    if (liveS && liveA >= 1 && engB < 1) { engB = Math.min(1, engB + dt / .8); if (liveWeight(v) < 1) moving = true; }
+    /* the house turns into place as it is first seen, not while only the sky is */
+    if (intro < 1 && seen) { intro = Math.min(1, intro + dt / 1.8); moving = true; }
+    if (queue) { moving = true; if ((queue.t -= dt) <= 0) { const f = queue.fn; queue = null; f(); } }
+    if (v.active !== active) { active = v.active; focus = null; cycleI = -1; cycleT = 1e9; hover = false; letGo(); apply();
       line.chapters.forEach(ch => ch.querySelectorAll('[data-k].on').forEach(el => el.classList.remove('on'))); marks.forEach(m => m.el.classList.remove('on')); }
     const sh = shots[active] || {}, near = Math.abs(v.s - active) < .25;
     if (sh.cycle && near && !hover && !reduce) { cycleT += dt; if (cycleT > 2.8) { cycleT = 0; cycleI = (cycleI + 1) % sh.cycle.length; setFocus(sh.cycle[cycleI]); } }
@@ -1948,7 +2201,7 @@ export async function story(stage, line, signal) {
     if (D.climate.spin(dt)) moving = true;
     if (Math.abs(px - lx) > .0004 || Math.abs(py - ly) > .0004) { const kk = 1 - Math.exp(-dt / .32); lx += (px - lx) * kk; ly += (py - ly) * kk; moving = true; }
     const key = v.s.toFixed(5) + v.p.toFixed(4) + v.k.toFixed(4) + canvas.clientWidth + 'x' + canvas.clientHeight;
-    if (key !== last) { last = key; moving = true; }
+    if (key !== last) { last = key; moving = true; stillAt = performance.now(); }
     return moving;
   }, () => {
     const v = line.read(), asp = canvas.clientWidth / Math.max(1, canvas.clientHeight), cam = camAt(v, asp);
@@ -1959,21 +2212,40 @@ export async function story(stage, line, signal) {
     let sv = 0; shots.forEach((s, i) => { if (s.scrub === 'slide') sv = Math.max(sv, ss(.25, .85, 1 - Math.min(1, Math.abs(v.s - i)))); });
     if (sv !== slideV) { slideV = sv; D.slide.set(smooth(sv)); E.shadowDirty = true; }
     /* devices the tour works with the scroll: off as the camera comes in, working while it rests on them, done once
-       it leaves; elsewhere each follows its chapter (the front door's leaf has its own hold) */
+       it leaves; elsewhere each follows its chapter */
     const held = {};
     shots.forEach((s, i) => { if (!s.beats) return; s.beats.forEach((b, j) => { if (!b.scrub) return; const k = b.scrub[0];
       if (v.i === i) held[k] = v.u > 0 ? (b.scrub[3] ? 1 + ss(0, .3, v.u) : 1) : scrubAt(s, j, cam.x); else if (v.i === i - 1 && v.u > 0) held[k] = 0; else if (!(k in held)) held[k] = null; }); });
-    for (const k in held) {
-      if (k === 'door') { const dh = held[k] == null ? null : smooth(held[k]); if (dh !== doorV) { doorV = dh; D.door.hold(dh); E.shadowDirty = true; } }
-      else rig.hold(k, held[k]);
-    }
+    /* Good night follows the scroll across its chapter's hold: the house is lit as the camera comes out to it, goes
+       to bed as the chapter is read, and its lights come back as the camera leaves for the plan */
+    shots.forEach((s, i) => { if (s.night) held.night = v.i === i ? (v.u > 0 ? 1 - ss(.45, .95, v.u) : ss(s.night[0], s.night[1], v.p)) : v.i === i - 1 && v.u > 0 ? 0 : null; });
+    for (const k in held) rig.hold(k, held[k]);
     /* the row of the device in view */
     const sh = shots[v.i], on = v.u === 0 && sh && sh.beats && cam.beat > 0 ? v.i + ':' + sh.beats[cam.beat - 1].k : '';
     if (on !== rowOn) { rowOn = on; rows.forEach((list, i) => list.forEach(el => el.classList.toggle('on', on === i + ':' + el.dataset.beat))); }
     /* a phone's words sit over the lower half: the drawing's lines stop just above them */
     if (cam.draw > 0 && narrow.matches) { const b = line.chapters[v.active] && line.chapters[v.active].querySelector('.hm-ch__body');
       if (b) { const cr = canvas.getBoundingClientRect(), br = b.getBoundingClientRect(); cam.mask = clamp(1 - (br.top - cr.top - 20) / Math.max(1, cr.height), 0, 1); } }
-    E.render(cam); place(v, cam);
+    /* the live house over the engine's; while it covers the screen the engine has nothing to draw, only to know
+       where its camera looks (for the labels) */
+    /* a machine too slow for the live house (it says so, having timed itself at rest) keeps the engine's picture */
+    if (liveS && liveS.slow && liveA > 0) { liveA = 0; st.dirty = true; }
+    const lw = liveS && !liveS.slow ? liveWeight(v) * liveA : 0;
+    if (liveS) { if (lw > 0) liveS.render(cam, v.sky, { k: v.k, sky2: v.sky2, sun: E.sun, t: E.time }); liveS.show(lw); }
+    const eo = Math.round(engA * engShare(v) * 1000) / 1000;
+    if (eo !== engO) { engO = eo; canvas.style.opacity = String(eo); }
+    /* how much of the picture is a house; the labels on it go with it */
+    const hv = 1 - (1 - lw) * (1 - eo); seen = hv > .01;
+    if (marksEl) marksEl.style.opacity = String(Math.round(hv * 1000) / 1000);
+    E.covered = lw >= 1 || eo <= 0;  // nothing of the engine's picture is seen: no use timing it
+    /* the engine draws only what is seen, but always until it has warmed up (prime), so the plan costs nothing later */
+    if (lw < 1 && (eo > 0 || !E.primed)) E.render(cam); else E.look(cam);
+    lastCam = cam; place(v, cam);
+    /* the switches and the scene names say what the house is doing, whoever set it */
+    for (const t of taps) { const on = rig.value(t.k) > .5; if (on !== t.on) { t.on = on; t.el.setAttribute('aria-checked', on ? 'true' : 'false'); } }
+    if (sceneEls.length) { const cur = scene || (rig.value('night') > .3 ? 'night' : 'evening');
+      if (cur !== sceneOn) { sceneOn = cur; sceneEls.forEach(el => { const on = el.dataset.scene === cur; el.classList.toggle('on', on); el.setAttribute('aria-pressed', on ? 'true' : 'false');
+        if (on && says && el.dataset.says) says.textContent = el.dataset.says; }); } }
     if (first) { first = false; stage.classList.add('ready'); }
   }, st, L);
   return { engine: E, rig, dispose: () => L.kill() };

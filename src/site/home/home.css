@@ -1,7 +1,8 @@
 /* Home page: one story around one house (home/Story). The stage sticks to the screen for the whole story and the
    chapters scroll over it. Every value is a token, except the story's own sky (--sky, painted by the storyline
-   from noon stone to the Night theme's stone) and the wash behind the words (--wash, --veil-o). Desktop rules sit above
-   980px; below it the words move to the foot of the screen and the house to the top. */
+   from noon stone to the Night theme's stone) and the wash behind the words (--wash, --veil-o, --veil-h). After the
+   hero every chapter's words sit at the bottom left of the screen. Desktop rules sit above 980px; below it the
+   words run the width of the foot of the screen and the house moves to the top. */
 
 .hm-story { position: relative; --sky: var(--stone); --sky2: var(--sky); --wash: var(--sky); --veil-o: 0; background: var(--sky); }
 /* The storyline turns the nav dark once the sky does; its words take the dark ink with it */
@@ -11,13 +12,19 @@
 /* The sky runs from its colour overhead (--sky) down to its colour at the horizon (--sky2); the scene's own fog
    reads the same two colours, so the land fades into the sky at any height on the screen. */
 .hm-stage { position: sticky; top: 0; z-index: 0; height: 100vh; height: 100lvh; overflow: hidden; background: linear-gradient(to top, var(--sky2), var(--sky)); }
-.hm-stage__scene { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity var(--dur-scene); }
-.hm-stage.ready .hm-stage__scene { opacity: 1; }
-/* A cut to another chapter: the picture drops to the sky at once and dissolves back in */
-.hm-story.cut .hm-stage.ready .hm-stage__scene { opacity: 0; transition: none; }
-/* The wash keeps the words on the sky's own colour where they sit over the house, and no further: it is gone
-   before the middle of the screen, so the picture stays the larger part of every chapter */
+/* the engine's picture, seen only where the live house is not to be (the plan; a phone): its opacity, its fade in as
+   the page opens and after a cut, is set frame by frame by the scene kit (scene/house-scene.js, story) */
+.hm-stage__scene { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+/* the live house (scene/live/live.js), laid over the engine's picture while "How it works" is read; its opacity
+   follows the scroll, set by the scene kit. A cut to another chapter: the picture drops to the sky at once and
+   dissolves back in */
+.hm-stage__live { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hm-story.cut .hm-stage__live { opacity: 0 !important; }
+/* The wash keeps the light words on a deep shade of the sky where they sit over the house, and no further: it is gone
+   before the middle of the screen, and it stops a little above the words (--veil-h, the height they stand to,
+   from the storyline), so the picture stays the larger part of every chapter */
 .hm-stage__veil {
+  --veil-top: calc(var(--veil-h, 560px) + var(--space-48));
   position: absolute; inset: 0; pointer-events: none; opacity: var(--veil-o);
   background: linear-gradient(90deg,
     color-mix(in srgb, var(--wash) 88%, transparent) 0,
@@ -27,8 +34,10 @@
     color-mix(in srgb, var(--wash) 16%, transparent) 37%,
     color-mix(in srgb, var(--wash) 4%, transparent) 42%,
     transparent 46%);
+  -webkit-mask-image: linear-gradient(to top, #000 var(--veil-top), transparent calc(var(--veil-top) + 30vh));
+  mask-image: linear-gradient(to top, #000 var(--veil-top), transparent calc(var(--veil-top) + 30vh));
 }
-.no3d .hm-stage__scene, .no3d .hm-marks { display: none; }
+.no3d .hm-stage__scene, .no3d .hm-stage__live, .no3d .hm-marks { display: none; }
 
 /* Labels pinned to the house: a chip on the point, the words beside it. Numbered ones (the five systems) show
    only their number until their system is the one on. */
@@ -55,21 +64,38 @@
   border: 1px solid var(--ink); animation: g-ping 2.8s infinite; pointer-events: none; opacity: 0;
 }
 .hm-mark--n.on .hm-mark__pin::after { opacity: 1; }
+/* A note that something went off or was shut: its dot is a ring, since the lamp only ever means on */
+.hm-mark--q .hm-mark__pin i { background: none; box-shadow: inset 0 0 0 1.5px currentColor; }
 
 /* ---------- Chapters ---------- */
 .hm-chapters { position: relative; z-index: 1; margin-top: -100vh; margin-top: -100lvh; }
+/* After the hero, a chapter's words keep the bottom left of the screen for as long as the chapter holds it: --pin
+   from the foot, the page margin from the side. The picture is what moves. (top keeps them clear of the nav.) */
 .hm-ch {
-  position: relative; display: grid; align-items: center; min-height: 135vh;
-  padding: var(--space-132) var(--margin); color: var(--ink);
+  --pin: var(--margin);
+  position: relative; display: grid; align-items: end; min-height: 135vh;
+  padding: var(--space-132) var(--margin) var(--pin); color: var(--ink);
 }
-/* Before the storyline runs (the prerendered page, or no script), each chapter stands on its own moment's sky */
+/* Before the storyline runs (the prerendered page, or no script), each chapter stands on its own moment's sky, its
+   light words on the same dark wash as when it runs */
 .hm-story:not(.live) .hm-ch { background: var(--ch-sky); }
-.hm-ch__body { width: clamp(320px, 28vw, 430px); }
-/* While the camera flies between two chapters their words fade (storyline sets the opacity, frame by frame) */
+.hm-story:not(.live) .hm-ch[data-theme="dark"] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--stone) 88%, transparent), color-mix(in srgb, var(--stone) 40%, transparent) 35%, transparent 55%), var(--ch-sky);
+}
+.hm-ch__body { position: sticky; top: calc(var(--space-72) + var(--space-12)); bottom: var(--pin); width: clamp(320px, 28vw, 430px); }
+/* A screen too short to hold a chapter's words in that corner (hm-ch--free, from the storyline, which measures
+   them): they start the chapter and scroll through it like the words of any page, so all of them can be reached */
+.hm-ch--free > .hm-ch__body { position: static; align-self: start; }
+/* While the camera flies between two chapters their words fade (storyline sets the opacity, frame by frame). So
+   that they fade where they stand and are never seen scrolling, they may hold their corner a little past their
+   own chapter's edges: a sticky box's negative margins let it overhang the chapter by that much. The last
+   chapter's words stop at its foot, where the footer begins. */
 .hm-story.live .hm-ch__body { will-change: opacity; }
+.hm-story.fades .hm-ch:not(.hm-ch--hero, .hm-ch--free) > .hm-ch__body { margin-block: -45vh; }
+.hm-story.fades .hm-ch:last-child > .hm-ch__body { margin-bottom: 0; }
 
 .hm-ch__h {
-  font-size: clamp(40px, 4.2vw, 68px); font-weight: 500; line-height: .98; letter-spacing: -.045em; text-wrap: balance;
+  font-size: clamp(36px, min(4.2vw, 6.4vh), 68px); font-weight: 500; line-height: .98; letter-spacing: -.045em; text-wrap: balance;
   margin-bottom: var(--space-20);
 }
 /* the rooms' shared heading names the part for a screen reader and the page outline; on screen each room speaks for itself */
@@ -84,7 +110,7 @@
 
 /* Hero: the headline centred at the top over the open sky, one line under it, the house low */
 .hm-ch--hero { min-height: 100vh; min-height: 100svh; align-items: start; justify-items: center; padding-top: var(--space-144); text-align: center; overflow-x: clip; }
-.hm-ch--hero .hm-ch__body { width: auto; position: relative; isolation: isolate; }
+.hm-ch--hero .hm-ch__body { width: auto; position: relative; top: auto; bottom: auto; isolation: isolate; }
 /* a haze of the sky behind the words, so they keep their contrast where the treetops rise behind them */
 .hm-ch--hero .hm-ch__body::before {
   content: ''; position: absolute; z-index: -1; inset: -40px -14% -72px; pointer-events: none;
@@ -111,12 +137,13 @@
 .hm-sys:hover li.on::after, .hm-sys:focus-within li.on::after { animation: none; transform: none; }
 @keyframes hm-turn { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-/* Room tours: the chapter runs as long as its close-ups need, and its words hold the middle of the screen while
-   the camera moves from device to device. */
-.hm-ch--tour { align-items: start; min-height: calc(140vh + var(--beats) * 85vh); padding-bottom: var(--space-48); }
-.hm-ch--tour .hm-ch__body { position: sticky; top: max(var(--space-96), calc(50vh - 300px)); }
+/* Room tours: the chapter runs as long as its close-ups need, and its words hold their corner while the camera
+   moves from device to device. */
+.hm-ch--tour { min-height: calc(140vh + var(--beats) * 85vh); }
 .hm-ch--tour .g-lead { margin-bottom: var(--space-24); }
-/* The devices, by name: a dot and a word each. The one in close-up is lit and says what it does; the rest step back. */
+/* The devices, by name: a dot and a word each. The one in close-up is lit and says what it does; the rest step back.
+   The list keeps room for its longest line whichever one is open (its min-height, from the storyline), so the
+   words above it stay where they are while the lines change. */
 .hm-dev { max-width: 400px; }
 .hm-dev button {
   display: grid; grid-template-columns: 8px 1fr; column-gap: 14px; align-items: center;
@@ -132,11 +159,30 @@
 .hm-dev:has(.on) button:not(.on) { opacity: .5; }
 .hm-dev button:hover, .hm-dev button:focus-visible { opacity: 1; }
 .hm-dev button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+/* A device you can work: its switch sits at the end of its name while it is the one in view, and the house on
+   the page answers it. Out of view the switch is gone, for the hand and for the keyboard. */
+.hm-dev li { display: grid; grid-template-columns: 1fr auto; align-items: start; column-gap: var(--space-16); }
+.hm-dev .hm-tog {
+  display: block; width: auto; padding: 12px 0 12px 12px; opacity: 0; visibility: hidden;
+  transition: opacity var(--dur-base), visibility 0s var(--dur-base);
+}
+.hm-dev li:has(> [data-beat].on) .hm-tog { opacity: 1; visibility: visible; transition: opacity var(--dur-base); }
+.hm-tog .g-toggle { display: block; box-shadow: inset 0 0 0 1px var(--line); }
+.hm-tog[aria-checked="true"] .g-toggle { background: var(--ink); box-shadow: none; }
+.hm-tog[aria-checked="true"] .g-toggle::after { transform: translateX(14px); background: var(--lamp); }
+
+/* Good night: the chapter runs long enough for the house to go to bed as it is read, and its words hold the
+   screen while it does. The scenes are a row of pills; the one the house is in is the lit one. */
+.hm-ch--night { min-height: 260vh; }
+.hm-ch--night .g-lead { margin-bottom: var(--space-24); }
+.hm-scn button { font-weight: 500; cursor: pointer; }
+.hm-scn button.on { background: var(--lamp); color: var(--on-lamp); }
+.hm-scn button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.hm-scn__says { margin-top: var(--space-16); color: var(--slate); max-width: 32ch; min-height: 2.8em; }
 
 /* The estimate closes the story: the chapter runs long enough for the house to turn into its plan, and its words
    hold the screen while it does */
-.hm-ch--plan { align-items: start; min-height: 230vh; padding-bottom: var(--space-48); }
-.hm-ch--plan .hm-ch__body { position: sticky; top: max(var(--space-96), calc(50vh - 300px)); }
+.hm-ch--plan { min-height: 230vh; }
 
 /* How it works: the timeline turned upright beside the plan */
 .hm-rail { max-width: 360px; margin: var(--space-12) 0 0 5px; border-left: 1px solid var(--ink); }
@@ -166,27 +212,49 @@
 .hm-journal a:hover h3, .hm-journal a:focus-visible h3 { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
 .hm-journal__all { margin-top: var(--space-28); }
 
+/* A wide screen that is short (a small laptop): the words tighten, so they still fit above their pin */
+@media (min-width: 981px) and (max-height: 720px) {
+  .hm-ch:not(.hm-ch--hero) .hm-ch__h { margin-bottom: var(--space-16); }
+  .hm-ch:not(.hm-ch--hero) .g-lead { max-width: 36ch; margin-bottom: var(--space-20); }
+  .hm-ch .g-btn { margin-top: var(--space-24); }
+  .hm-ch .g-spec > div { padding-block: 8px; }
+  .hm-sys a { height: 44px; }
+  .hm-journal a { padding: 8px 0 12px; }
+  .hm-journal__all { margin-top: var(--space-20); }
+  .hm-rail li { padding-bottom: var(--space-20); }
+  .hm-stats { row-gap: var(--space-24); }
+  .hm-stats li { padding-top: var(--space-16); }
+}
+
 @media (max-width: 980px) {
-  /* Words at the foot of the screen, the house above them; the wash rises from the bottom */
+  /* Words across the foot of the screen, the house above them; the wash rises from the bottom */
   .hm-stage__veil {
     background: linear-gradient(to top,
       color-mix(in srgb, var(--wash) 96%, transparent) 0,
       color-mix(in srgb, var(--wash) 88%, transparent) 36%,
       color-mix(in srgb, var(--wash) 40%, transparent) 50%,
       transparent 62%);
+    -webkit-mask-image: none; mask-image: none;
   }
-  .hm-ch { min-height: 125svh; align-items: end; padding: var(--space-96) var(--margin) var(--space-48); }
-  .hm-ch--tour { align-items: end; min-height: calc(125svh + var(--beats) * 75svh); }
-  .hm-ch--tour .hm-ch__body { top: auto; bottom: var(--space-48); }
-  .hm-ch--plan { align-items: end; min-height: 210svh; }
-  .hm-ch--plan .hm-ch__body { top: auto; bottom: var(--space-48); }
+  .hm-ch { --pin: var(--space-48); min-height: 125svh; padding-top: var(--space-96); }
+  .hm-story:not(.live) .hm-ch[data-theme="dark"] {
+    background: linear-gradient(to top, color-mix(in srgb, var(--stone) 92%, transparent), color-mix(in srgb, var(--stone) 50%, transparent) 45%, transparent 65%), var(--ch-sky);
+  }
+  /* Only the long chapters pin their words here (the rooms, Good night, the estimate). The others' words are too
+     tall to share a phone's screen with the house for a whole hold: they come up over it and go, as on any page. */
+  .hm-ch:not(.hm-ch--hero, .hm-ch--tour, .hm-ch--night, .hm-ch--plan) > .hm-ch__body { position: static; align-self: end; }
+  .hm-story.fades .hm-ch:not(.hm-ch--hero, .hm-ch--tour, .hm-ch--night, .hm-ch--plan) > .hm-ch__body { margin-block: 0; }
+  .hm-ch--tour { min-height: calc(125svh + var(--beats) * 75svh); }
+  .hm-ch--plan { min-height: 210svh; }
+  .hm-ch--night { min-height: 240svh; }
+  .hm-scn__says { font-size: 15px; }
   .hm-dev button { padding: 6px 0; }
   .hm-dev__type { font-size: 16px; }
   .hm-dev__does { font-size: 15px; }
   .hm-ch__body, .hm-ch--proof .hm-ch__body { width: 100%; }
   .hm-ch__h { font-size: 36px; margin-bottom: var(--space-16); }
   .hm-ch .g-lead, .hm-ch:not(.hm-ch--hero) .g-lead { font-size: 17px; margin-bottom: var(--space-20); }
-  .hm-ch--hero { min-height: 100svh; align-items: start; padding-top: var(--space-96); }
+  .hm-ch--hero { min-height: 100svh; padding-top: var(--space-96); }
   .hm-ch--hero h1 { white-space: normal; }
   .hm-hero__lead { margin-top: var(--space-20); }
   .hm-hero__lead > p { font-size: 19px; }

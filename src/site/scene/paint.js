@@ -60,14 +60,28 @@ function paintGrass() {
   B.flush();
   return c;
 }
+/* Oak, 1024 square. Across the grain (u) it spans 0.8 m and along it (v) 2.4 m, at the scale the shader lays it
+   down. Growth rings run the length of the board and wander a little: pale earlywood ending in a thin, darker band
+   of latewood. Over them, long fibres and the open pores oak is known for, clustered at the latewood, and a slow
+   drift in tone from one part of the board to another. Every noise repeats on the edge of the square, so the
+   board tiles without a seam. */
 function paintWood() {
-  const S = 512, c = cnv(S, S), x = c.getContext('2d'), d = x.createImageData(S, S), R = rng(5), ph = [0, 0, 0, 0, 0].map(() => R() * 6.283);
+  const S = 1024, c = cnv(S, S), x = c.getContext('2d'), d = x.createImageData(S, S), D = d.data;
+  const lat = (P, Q, seed) => { const r = rng(seed), a = new Float32Array(P * Q); for (let i = 0; i < a.length; i++) a[i] = r(); return { P, Q, a }; };
+  const vn = (L, u, v) => { const X = u * L.P, Y = v * L.Q, i = Math.floor(X), j = Math.floor(Y), fx = X - i, fy = Y - j, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const P = L.P, i0 = i % P, i1 = (i0 + 1) % P, j0 = j % L.Q, j1 = (j0 + 1) % L.Q, a = L.a;
+    return (a[j0 * P + i0] * (1 - sx) + a[j0 * P + i1] * sx) * (1 - sy) + (a[j1 * P + i0] * (1 - sx) + a[j1 * P + i1] * sx) * sy; };
+  /* rings about 7 mm apart, drifting gently (rift-sawn oak, the straight grain of good joinery), long streaks of
+     tone between them */
+  const W1 = lat(3, 4, 5), W2 = lat(9, 10, 7), W3 = lat(26, 22, 23), FB = lat(480, 18, 9), PO = lat(400, 90, 13), ST = lat(64, 3, 29), TN = lat(5, 6, 17), TK = lat(2, 3, 19);
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
     const u = i / S, v = j / S;
-    const warp = .02 * Math.sin(6.283 * v * 2 + ph[0]) + .01 * Math.sin(6.283 * (v * 5 + u) + ph[1]);
-    const g = Math.sin(6.283 * (u + warp) * 38 + ph[2]) * .5 + .5, g2 = Math.sin(6.283 * (u + warp * 1.6) * 97 + ph[3]) * .5 + .5;
-    const k = 1 - .16 * (Math.pow(g, 6) * .55 + Math.pow(g2, 10) * .25) + Math.sin(6.283 * (u * 7 + v * 3) + ph[4]) * .03;
-    const p = (j * S + i) * 4; d.data[p] = 234 * k; d.data[p + 1] = 191 * k; d.data[p + 2] = 137 * k; d.data[p + 3] = 255;
+    const rp = u * 110 + (vn(W1, u, v) - .5) * 6 + (vn(W2, u, v) - .5) * 1.6 + (vn(W3, u, v) - .5) * .5, f = rp - Math.floor(rp);
+    const late = ss(.55, .86, f) * (1 - ss(.9, 1, f));
+    const pore = ss(.7, .88, vn(PO, u, v)) * (.35 + .65 * late);
+    const k = (.92 + .14 * (vn(TN, u, v) - .5) + .1 * (vn(TK, u, v) - .5)) * (1 - .12 * late - .06 * (vn(FB, u, v) - .5) - .1 * (vn(ST, u, v) - .5) - .18 * pore);
+    const p = (j * S + i) * 4;
+    D[p] = (214 - 12 * late) * k; D[p + 1] = (170 - 18 * late) * k; D[p + 2] = (126 - 20 * late) * k; D[p + 3] = 255;
   }
   x.putImageData(d, 0, 0); return c;
 }

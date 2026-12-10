@@ -36,39 +36,71 @@ export const systems = {
 
 export const rooms = {
   h2: 'What the house does, room by room.', // DRAFT (new)
-  // One moment per room, in the order of a day: arriving, the evening, bedtime, the garden after dark. The house on
-  // the page lives the same day as you scroll: late sun at the door, dusk in the living room, night upstairs. The
-  // light says what time it is, so the words do not.
+  // One moment per room, in the order of a day: arriving, the evening, the garden at sunset, bedtime. The house on
+  // the page lives the same day as you scroll: late sun at the door turning to dusk as you come home, dusk in the
+  // living room, the last light over the garden, night upstairs. The light says what time it is, so the words do not.
   // Stories: DRAFT (v4, one plain line each).
   // `devices`: what the camera moves in close on, in order, while the chapter is read. Each is named by what it is,
   // not by its model: `type` is the label pinned to it in the scene and the row beside it; `does` is the one line on
   // what it does for you. `k` is the scene's anchor for it (ANCHORS in scene/house-scene.js), `also` a second label
   // in the same close-up. Types and lines: DRAFT (new).
+  // `tap`: what the visitor can work there, [the scene's device, the switch's name for a screen reader]. The switch
+  // shows beside the device in view; touching the thing itself on the house does the same. Names: DRAFT (v5).
   items: [
     { n: '01', shot: 'entrance', name: 'Entrance', story: 'Tap your iPhone on the lock and the door opens. After dark, the porch light comes on with it.',
       devices: [
         { k: 'cam2', type: 'Security camera', does: 'Watches the porch and records to your iCloud.' },
         { k: 'bell', type: 'Video doorbell', does: 'See and talk to whoever is at the door, from anywhere.' },
-        { k: 'lock', type: 'Smart lock', does: 'Opens to a tap of your iPhone, a code or your fingerprint. Locks itself.' },
+        { k: 'lock', type: 'Smart lock', does: 'Opens to a tap of your iPhone, a code or your fingerprint. Locks itself.', tap: ['arrive', 'Front door'] },
       ] },
     { n: '02', shot: 'living', name: 'Living room', story: 'Say “Good evening” and the lights turn warm and low. The AC settles at 24°.',
       devices: [
-        { k: 'strip', type: 'Smart lights', does: 'Warm and dim in the evening, bright by day, on their own.' },
-        { k: 'switch', type: 'Smart switch', does: 'Works like any switch, and from your iPhone too.' },
-        { k: 'ac', type: 'AC control', does: 'A sensor on the wall reads the room, and the AC follows it.', also: ['t1', 'Temperature sensor'] },
+        { k: 'strip', type: 'Smart lights', does: 'Warm and dim in the evening, bright by day, on their own.', tap: ['lights', 'Living room lights'] },
+        { k: 'switch', type: 'Smart switch', does: 'Works like any switch, and from your iPhone too.', tap: ['lights', 'Living room lights'] },
+        { k: 'ac', type: 'AC control', does: 'A sensor on the wall reads the room, and the AC follows it.', also: ['t1', 'Temperature sensor'], tap: ['climate', 'AC'] },
         { k: 'fp2', type: 'Room sensor', does: 'Knows someone is in the room, even sitting still.' },
       ] },
-    { n: '03', shot: 'bedroom', name: 'Bedroom', story: 'The curtains open slowly with your alarm. At night, one switch by the bed turns off the house and locks the door.',
+    { n: '03', shot: 'garden', name: 'Garden', story: 'The path lights come on at sunset. The cameras only tell you about people.',
       devices: [
-        { k: 'bsw', type: 'Bedside switch', does: 'One press turns off every light and locks the door.' },
-        { k: 'e1', type: 'Curtain motor', does: 'Clips onto the rod you have. Opens with your alarm, closes at dusk.' },
-      ] },
-    { n: '04', shot: 'garden', name: 'Garden', story: 'The path lights come on at sunset. The cameras only tell you about people.',
-      devices: [
-        { k: 'path', type: 'Path lights', does: 'On at sunset, off at sunrise, all year.' },
+        { k: 'path', type: 'Path lights', does: 'On at sunset, off at sunrise, all year.', tap: ['garden', 'Path lights'] },
         { k: 'cams', type: 'Security camera', does: 'Watches the garden and only tells you about people.' },
       ] },
+    { n: '04', shot: 'bedroom', name: 'Bedroom', story: 'The curtains open slowly with your alarm. At night, one switch by the bed turns off the house and locks the door.',
+      devices: [
+        { k: 'bsw', type: 'Bedside switch', does: 'One press turns off every light and locks the door.', tap: ['bed', 'Bedside lamp'] },
+        { k: 'e1', type: 'Curtain motor', does: 'Clips onto the rod you have. Opens with your alarm, closes at dusk.', tap: ['shades', 'Curtains'] },
+      ] },
+  ] as Room[],
+};
+export interface Room {
+  n: string; shot: string; name: string; story: string;
+  devices: Array<{ k: string; type: string; does: string; also?: [string, string]; tap?: [string, string] }>;
+}
+
+/* Good night: the day's last chapter. The whole house in the frame, as it was at noon, and it goes to bed as the
+   chapter is read. The scenes can also be run by name. Every line is a claim Gargoyle already makes in
+   public/llm.txt (the "Good Night" scene and the away mode under Automation Examples) or on this page (the living
+   room's "Good evening"). Copy: DRAFT (v5). */
+export const night = {
+  h2: 'Good night',
+  lead: 'One press by the bed and the whole house follows.',
+  scenesLabel: 'Run a scene',
+  // `says`: what the house has done once the scene has run
+  scenes: [
+    { id: 'evening', name: 'Good evening', says: 'Lights warm and low. The AC at 24°.' },
+    { id: 'night', name: 'Good night', says: 'Lights off, door locked, cameras on.' },
+    { id: 'away', name: 'Away', says: 'Sensors armed. If anything moves, your iPhone gets an alert.' },
   ],
+  // Notes pinned to the house as each thing happens. `k`: the scene's anchor; `at`: how far through Good night
+  // (0 to 1) it shows; `quiet`: something turned off or shut, so its dot is not lit; `sc: 'away'`: only once the
+  // camera has seen someone (it comes first, so where two would overlap it is the one that shows).
+  marks: [
+    { k: 'visitor', label: 'Alert on your iPhone', sc: 'away' },
+    { k: 'nLights', label: 'Lights off', at: 0.4, quiet: true },
+    { k: 'nDoor', label: 'Door locked', at: 0.62, quiet: true },
+    { k: 'nCams', label: 'Cameras on', at: 0.78 },
+    { k: 'nPath', label: 'Path lights stay on', at: 0.94 },
+  ] as Array<{ k: string; label: string; at?: number; quiet?: boolean; sc?: string }>,
 };
 
 /* The rooms named on the cutaway plan in the estimate chapter. DRAFT (new). */

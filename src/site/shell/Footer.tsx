@@ -3,8 +3,8 @@ import Brand from './Brand';
 import NightHouse from './NightHouse';
 import { ROUTES } from './routes';
 
-/* design-system/components/Footer: the Night section. A closing call to action beside a house elevation whose
-   windows light when the pointer enters, then the link columns and the legal line. Always data-theme="dark". */
+/* design-system/components/Footer: the Night section. A centred closing call to action, then the link columns and
+   the legal line. Always data-theme="dark". */
 const SYSTEMS = [
   { to: '/solutions#lighting', label: 'Lighting' },
   { to: '/solutions#shades', label: 'Shades' },
@@ -24,7 +24,7 @@ export default function Footer() {
   const { pathname } = useLocation();
   // The contact page is the booking page itself, so it ends on the links alone.
   const cta = pathname !== '/contact';
-  // Pages flagged nightHouse end on the lit house rising out of the footer; the CTA then stands under it alone.
+  // Pages flagged nightHouse end on the lit house rising out of the footer, with the CTA under it.
   const night = cta && ROUTES.some((r) => r.nightHouse && r.path === pathname);
   const openCookies = () => window.dispatchEvent(new Event('gargoyle:cookieprefs'));
 
@@ -32,27 +32,9 @@ export default function Footer() {
     <footer className={`g-end${cta ? '' : ' g-end--plain'}${night ? ' g-end--night' : ''}`} data-theme="dark">
       {night && <NightHouse />}
       {cta && (
-        <div className={`g-cta g-grid${night ? ' g-cta--night' : ''}`}>
-          <div>
-            <h2 className="g-display">See it in your own house.</h2>
-            <Link className="g-btn" to="/contact"><i></i>Book a consultation</Link>
-          </div>
-          {!night && <svg className="g-elev" viewBox="0 0 640 300" aria-hidden="true">
-            <rect className="glow" x="92" y="196" width="160" height="92" />
-            <rect className="glow" x="380" y="196" width="104" height="60" />
-            <rect className="glow" x="160" y="96" width="220" height="50" />
-            <path className="lt" d="M0 290 H640" />
-            <path d="M40 290 H600" />
-            <rect x="70" y="170" width="440" height="120" />
-            <rect x="130" y="70" width="380" height="100" />
-            <path d="M118 70 H522" />
-            <rect x="92" y="196" width="160" height="92" /><path d="M172 196 V288" />
-            <rect x="280" y="190" width="64" height="100" /><path d="M332 236 V254" />
-            <rect x="380" y="196" width="104" height="60" />
-            <rect x="160" y="96" width="220" height="50" /><path d="M215 96 V146 M270 96 V146 M325 96 V146" />
-            <rect x="420" y="96" width="60" height="50" />
-            <path className="lt" d="M560 290 V200 M548 290 C548 240 572 240 572 200 M560 200 C540 180 580 180 560 160" />
-          </svg>}
+        <div className="g-cta">
+          <h2 className="g-display">See it in your own house.</h2>
+          <Link className="g-btn" to="/contact"><i></i>Book a consultation</Link>
         </div>
       )}
       <div className="g-foot g-grid">

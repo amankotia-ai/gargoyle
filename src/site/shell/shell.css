@@ -49,7 +49,6 @@ main:focus { outline: none; }
 /* Footer opening on the house at night: the house runs edge to edge from the footer's top, the CTA under it */
 .g-end--night { padding-top: 0; }
 .g-end--night > .g-nighthouse { margin: 0 calc(-1 * var(--margin)) var(--space-40); }
-@media (min-width: 981px) { .g-cta--night > div { grid-column: 1 / 9; } }
 
 /* Old pages (src/pages) while their new versions are built: their own ground, type and base rules, kept inside
    this wrapper so they never reach the new pages. :where() keeps each rule at element weight, so the old pages'
